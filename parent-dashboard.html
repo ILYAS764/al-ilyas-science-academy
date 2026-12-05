@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Dashboard | AL-ILYAS SCIENCE ACADEMY</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .parent-dashboard {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .parent-header {
+            background: #123b2a;
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .parent-header h2 {
+            margin: 0 0 8px;
+        }
+
+        .parent-header p {
+            margin: 0;
+        }
+
+        .logout-button {
+            background: #fff;
+            color: #123b2a;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .dashboard-section {
+            background: white;
+            margin-top: 25px;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.07);
+        }
+
+        .dashboard-section h3 {
+            color: #123b2a;
+            margin-top: 0;
+        }
+
+        .student-card {
+            border: 1px solid #ddd;
+            border-left: 5px solid #123b2a;
+            border-radius: 8px;
+            padding: 18px;
+            margin-top: 15px;
+        }
+
+        .student-card h4 {
+            color: #123b2a;
+            margin-top: 0;
+        }
+
+        .student-card p {
+            margin: 8px 0;
+        }
+
+        .dashboard-message {
+            padding: 15px;
+            text-align: center;
+            color: #555;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .parent-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 500px;
+        }
+
+        .parent-table th,
+        .parent-table td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        .parent-table th {
+            background: #123b2a;
+            color: white;
+        }
+
+        .parent-footer {
+            text-align: center;
+            padding: 25px;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="parent-dashboard">
+
+    <header class="parent-header">
+        <div>
+            <h2>Parent Portal</h2>
+            <p>Welcome, <span id="parentName">Parent</span></p>
+        </div>
+
+        <button class="logout-button" id="parentLogoutButton">
+            Logout
+        </button>
+    </header>
+
+    <section class="dashboard-section">
+        <h3>My Children</h3>
+        <div id="parentStudents" class="dashboard-message">
+            Loading student information...
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <h3>Academic Results</h3>
+        <div id="parentResults" class="dashboard-message">
+            Loading academic results...
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <h3>School Fees</h3>
+        <div id="parentFees" class="dashboard-message">
+            Loading school fees...
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <h3>Payment History</h3>
+        <div id="parentPayments" class="dashboard-message">
+            Loading payment history...
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <h3>Admission Information</h3>
+        <div id="parentAdmissions" class="dashboard-message">
+            Loading admission information...
+        </div>
+    </section>
+
+</div>
+
+<footer class="parent-footer">
+    AL-ILYAS SCIENCE ACADEMY<br>
+    Parent Portal
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="parent-dashboard.js"></script>
+
+</body>
+</html>

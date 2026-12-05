@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Login | AL-ILYAS SCIENCE ACADEMY</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .parent-login-wrapper {
+            min-height: 80vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 15px;
+        }
+
+        .parent-login-card {
+            width: 100%;
+            max-width: 430px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+        }
+
+        .parent-login-card h2 {
+            text-align: center;
+            color: #123b2a;
+            margin-bottom: 10px;
+        }
+
+        .parent-login-card p {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        .parent-login-card label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: 600;
+        }
+
+        .parent-login-card input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            box-sizing: border-box;
+        }
+
+        .parent-login-card button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 22px;
+            border: none;
+            border-radius: 7px;
+            background: #123b2a;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #parentLoginMessage {
+            margin-top: 15px;
+            text-align: center;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="parent-login-wrapper">
+    <div class="parent-login-card">
+        <h2>Parent Portal</h2>
+        <p>Login to view your children's school information.</p>
+
+        <form id="parentLoginForm">
+            <label for="parentEmail">Email Address</label>
+            <input
+                type="email"
+                id="parentEmail"
+                placeholder="Enter your email"
+                required
+            >
+
+            <label for="parentPassword">Password</label>
+            <input
+                type="password"
+                id="parentPassword"
+                placeholder="Enter your password"
+                required
+            >
+
+            <button type="submit" id="parentLoginButton">
+                Login to Parent Portal
+            </button>
+
+            <div id="parentLoginMessage"></div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="parent.js"></script>
+
+</body>
+</html>

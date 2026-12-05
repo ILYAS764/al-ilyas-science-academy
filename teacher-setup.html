@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Teacher Account Setup | AL-ILYAS SCIENCE ACADEMY</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .setup-container {
+            max-width: 450px;
+            margin: 60px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .setup-container h2 {
+            text-align: center;
+            color: #123b63;
+        }
+
+        .setup-container p {
+            text-align: center;
+            color: #666;
+        }
+
+        .setup-container label {
+            display: block;
+            margin-top: 18px;
+            font-weight: bold;
+        }
+
+        .setup-container input {
+            width: 100%;
+            padding: 13px;
+            margin-top: 7px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        .setup-container button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 22px;
+            background: #123b63;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .setup-container button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #setupMessage {
+            margin-top: 18px;
+            text-align: center;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="setup-container">
+
+    <h2>Teacher Account Setup</h2>
+
+    <p>
+        AL-ILYAS SCIENCE ACADEMY
+    </p>
+
+    <p>
+        Create a secure password to activate your teacher account.
+    </p>
+
+    <form id="teacherSetupForm">
+
+        <label for="newPassword">New Password</label>
+
+        <input
+            type="password"
+            id="newPassword"
+            minlength="8"
+            placeholder="Enter new password"
+            required
+        >
+
+        <label for="confirmPassword">Confirm Password</label>
+
+        <input
+            type="password"
+            id="confirmPassword"
+            minlength="8"
+            placeholder="Confirm new password"
+            required
+        >
+
+        <button type="submit" id="setupButton">
+            Activate Teacher Account
+        </button>
+
+        <div id="setupMessage"></div>
+
+    </form>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("teacherSetupForm");
+    const button = document.getElementById("setupButton");
+    const message = document.getElementById("setupMessage");
+
+    function showMessage(text, color = "red") {
+        message.textContent = text;
+        message.style.color = color;
+    }
+
+    form.addEventListener("submit", async function (event) {
+
+        event.preventDefault();
+
+        const password =
+            document.getElementById("newPassword").value;
+
+        const confirmPassword =
+            document.getElementById("confirmPassword").value;
+
+        if (password.length < 8) {
+            showMessage("Password must contain at least 8 characters.");
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            showMessage("Passwords do not match.");
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Activating Account...";
+
+        try {
+
+            const {
+                data: { user },
+                error: userError
+            } = await supabaseClient.auth.getUser();
+
+            if (userError || !user) {
+                throw new Error(
+                    "Your invitation session is invalid or expired. Please request a new invitation."
+                );
+            }
+
+            const { error } =
+                await supabaseClient.auth.updateUser({
+                    password: password
+                });
+
+            if (error) throw error;
+
+            showMessage(
+                "Your teacher account has been activated successfully!",
+                "green"
+            );
+
+            button.textContent = "Account Activated";
+
+            setTimeout(async function () {
+
+                await supabaseClient.auth.signOut();
+
+                window.location.href = "teacher-login.html";
+
+            }, 2500);
+
+        } catch (error) {
+
+            console.error("Teacher Setup Error:", error);
+
+            showMessage(
+                error.message || "Unable to activate your account."
+            );
+
+            button.disabled = false;
+            button.textContent = "Activate Teacher Account";
+
+        }
+
+    });
+
+});
+</script>
+
+</body>
+</html>

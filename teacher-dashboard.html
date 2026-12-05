@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Teacher Dashboard | AL-ILYAS SCIENCE ACADEMY</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f6fa;
+            font-family: Arial, sans-serif;
+        }
+
+        .teacher-header {
+            background: #123b63;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .teacher-header h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+
+        .teacher-header p {
+            margin: 6px 0 0;
+            font-size: 13px;
+        }
+
+        .logout-button {
+            background: #d9534f;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .teacher-container {
+            max-width: 1150px;
+            margin: 25px auto;
+            padding: 0 15px;
+        }
+
+        .welcome-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+            margin-bottom: 22px;
+        }
+
+        .welcome-card h2 {
+            color: #123b63;
+            margin-top: 0;
+        }
+
+        .teacher-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .info-box {
+            background: #f3f6fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .info-box span {
+            display: block;
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 7px;
+        }
+
+        .info-box strong {
+            color: #123b63;
+            overflow-wrap: anywhere;
+        }
+
+        .dashboard-section {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        }
+
+        .dashboard-section h3 {
+            color: #123b63;
+            margin-top: 0;
+        }
+
+        .empty-message {
+            color: #777;
+            background: #f8f9fb;
+            padding: 18px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        #teacherDashboardMessage {
+            text-align: center;
+            padding: 20px;
+            color: #123b63;
+        }
+
+        @media (max-width: 600px) {
+            .teacher-header {
+                align-items: flex-start;
+            }
+
+            .teacher-header h2 {
+                font-size: 17px;
+            }
+
+            .welcome-card,
+            .dashboard-section {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="teacher-header">
+        <div>
+            <h2>AL-ILYAS SCIENCE ACADEMY</h2>
+            <p>Teacher Portal</p>
+        </div>
+
+        <button type="button" id="teacherLogoutButton" class="logout-button">
+            Logout
+        </button>
+    </header>
+
+    <main class="teacher-container">
+
+        <div id="teacherDashboardMessage">
+            Loading your teacher dashboard...
+        </div>
+
+        <section class="welcome-card">
+            <h2>Welcome, <span id="teacherName">Teacher</span></h2>
+            <p>Welcome to your academic workspace.</p>
+
+            <div class="teacher-info">
+
+                <div class="info-box">
+                    <span>Staff ID</span>
+                    <strong id="teacherStaffId">Loading...</strong>
+                </div>
+
+                <div class="info-box">
+                    <span>Email Address</span>
+                    <strong id="teacherEmail">Loading...</strong>
+                </div>
+
+                <div class="info-box">
+                    <span>Employment Status</span>
+                    <strong id="teacherStatus">Loading...</strong>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="dashboard-section">
+            <h3>My Assigned Classes and Subjects</h3>
+
+            <div id="teacherAssignments">
+                <div class="empty-message">
+                    Your assigned classes and subjects will appear here.
+                </div>
+            </div>
+        </section>
+
+        <section class="dashboard-section">
+            <h3>Student Results</h3>
+
+            <div id="teacherResults">
+                <div class="empty-message">
+                    Result management will appear here.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="teacher-dashboard.js"></script>
+
+</body>
+</html>

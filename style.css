@@ -1,0 +1,353 @@
+/* =====================================
+   AL-ILYAS SCIENCE ACADEMY
+   PROFESSIONAL WEBSITE DESIGN
+===================================== */
+
+:root {
+    --navy: #102b50;
+    --navy-dark: #081d36;
+    --green: #087b55;
+    --gold: #d5a52b;
+    --white: #ffffff;
+    --background: #f3f6fb;
+    --text: #26364a;
+    --muted: #718096;
+    --border: #e0e7ef;
+    --shadow: 0 8px 25px rgba(16, 43, 80, 0.08);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+/* HEADER */
+
+header {
+    background: linear-gradient(
+        135deg,
+        var(--navy-dark),
+        var(--navy)
+    );
+    color: white;
+    padding: 28px 15px;
+    text-align: center;
+}
+
+header h1 {
+    font-size: 25px;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+}
+
+header p {
+    color: #dbe7f5;
+    font-size: 14px;
+}
+
+/* NAVIGATION */
+
+nav {
+    background: var(--gold);
+    padding: 15px 10px;
+    text-align: center;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin: 8px 12px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+nav a:hover {
+    color: var(--gold);
+}
+
+/* HERO SECTION */
+
+.hero {
+    padding: 75px 20px;
+    text-align: center;
+    background: linear-gradient(
+        135deg,
+        #e7eef8,
+        #ffffff
+    );
+}
+
+.hero h2 {
+    font-size: 32px;
+    color: var(--navy);
+    margin-bottom: 15px;
+}
+
+.hero p {
+    font-size: 16px;
+    line-height: 1.8;
+    max-width: 700px;
+    margin: auto;
+}
+
+/* BUTTONS */
+
+.btn {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--navy-dark);
+    padding: 14px 25px;
+    margin-top: 22px;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.btn:hover {
+    background: #bd901d;
+    transform: translateY(-2px);
+}
+
+button {
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+/* GENERAL SECTIONS */
+
+section {
+    padding: 35px 20px;
+    text-align: center;
+}
+
+section h2,
+section h3 {
+    color: var(--navy);
+    margin-bottom: 15px;
+}
+
+/* FORMS */
+
+form {
+    width: 100%;
+    max-width: 520px;
+    margin: 25px auto;
+    padding: 28px;
+    background: white;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    text-align: left;
+}
+
+form p,
+form label {
+    display: block;
+    margin-top: 18px;
+    margin-bottom: 8px;
+    font-weight: bold;
+    color: var(--navy);
+}
+
+form input,
+form select,
+form textarea {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    background: #fbfcfe;
+    color: var(--text);
+    outline: none;
+}
+
+form input:focus,
+form select:focus,
+form textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(8, 123, 85, 0.1);
+}
+
+form textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+form button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 22px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+form button:hover {
+    background: #056442;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ADMIN DASHBOARD */
+
+#adminDashboard {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 20px;
+    text-align: left;
+}
+
+#dashboardContent {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+#dashboardContent h2 {
+    color: var(--navy);
+    font-size: 25px;
+    margin-bottom: 22px;
+}
+
+#dashboardContent h3 {
+    color: var(--navy);
+    margin: 20px 0 15px;
+}
+
+#dashboardContent button {
+    background: var(--navy);
+    color: white;
+    border: none;
+    padding: 12px 17px;
+    margin: 5px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+#dashboardContent button:hover {
+    background: var(--green);
+}
+
+/* ADMIN INPUTS */
+
+#dashboardContent input,
+#dashboardContent select {
+    display: block;
+    width: 100%;
+    max-width: 450px;
+    padding: 13px;
+    margin: 8px 0 18px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fbfcfe;
+    font-size: 15px;
+}
+
+#dashboardContent label {
+    display: block;
+    color: var(--navy);
+    font-weight: bold;
+    margin-top: 12px;
+}
+
+/* APPLICATION CARDS */
+
+#applicationsList > div,
+#schoolFeesEditor > div {
+    background: #ffffff;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    padding: 18px !important;
+    margin: 15px 0 !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+}
+
+/* MESSAGES */
+
+#loginMessage,
+#academicSettingsMessage,
+#admissionFeeMessage,
+#schoolFeesMessage,
+#applicationsMessage,
+#formMessage {
+    margin-top: 15px;
+    color: var(--green);
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+/* FOOTER */
+
+footer {
+    background: var(--navy-dark);
+    color: white;
+    text-align: center;
+    padding: 25px;
+    margin-top: 35px;
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 600px) {
+
+    header h1 {
+        font-size: 21px;
+    }
+
+    nav a {
+        display: inline-block;
+        margin: 7px;
+    }
+
+    .hero {
+        padding: 50px 15px;
+    }
+
+    .hero h2 {
+        font-size: 25px;
+    }
+
+    section {
+        padding: 25px 12px;
+    }
+
+    form {
+        padding: 20px;
+    }
+
+    #adminDashboard {
+        padding: 10px;
+        margin: 12px auto;
+    }
+
+    #dashboardContent {
+        padding: 16px;
+    }
+
+    #dashboardContent button {
+        width: 100%;
+        margin: 7px 0;
+    }
+}
+

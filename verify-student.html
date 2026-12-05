@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Verification | AL-ILYAS SCIENCE ACADEMY</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f6fb;
+            color: #26364a;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 35px auto;
+        }
+
+        .header {
+            background: #102b50;
+            color: white;
+            text-align: center;
+            padding: 25px 15px;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 13px;
+            color: #dce7f5;
+        }
+
+        .content {
+            background: white;
+            padding: 25px;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        }
+
+        .status {
+            text-align: center;
+            color: #087b55;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .student-photo {
+            width: 135px;
+            height: 150px;
+            object-fit: cover;
+            border: 3px solid #087b55;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto 18px;
+        }
+
+        .student-name {
+            text-align: center;
+            color: #102b50;
+            font-size: 21px;
+            margin-bottom: 20px;
+        }
+
+        .details p {
+            padding: 12px 5px;
+            border-bottom: 1px solid #e1e7ef;
+            line-height: 1.5;
+        }
+
+        .verification-number {
+            background: #f0f7f4;
+            padding: 14px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .message {
+            text-align: center;
+            padding: 20px;
+            background: #fff4e5;
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #667085;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            .header h1 {
+                font-size: 19px;
+            }
+
+            .content {
+                padding: 18px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header class="header">
+            <h1>AL-ILYAS SCIENCE ACADEMY</h1>
+            <p>OFFICIAL STUDENT VERIFICATION PORTAL</p>
+        </header>
+
+        <main class="content" id="verificationContent">
+
+            <div class="loading">
+                Verifying student record...
+            </div>
+
+        </main>
+
+        <div class="footer">
+            Official Student Record Verification
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="supabase.js"></script>
+
+    <script src="verify-student.js"></script>
+
+</body>
+</html>

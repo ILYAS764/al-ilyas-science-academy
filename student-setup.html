@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Account Setup | AL-ILYAS SCIENCE ACADEMY</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #26364a;
+        }
+
+        .setup-container {
+            max-width: 450px;
+            margin: 40px auto;
+            padding: 28px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            text-align: center;
+            color: #102b50;
+            margin-bottom: 8px;
+        }
+
+        .school-name {
+            text-align: center;
+            color: #087b55;
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ccd5df;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 14px;
+            border: none;
+            border-radius: 7px;
+            background: #087b55;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #setupMessage {
+            margin-top: 18px;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #102b50;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="setup-container">
+
+        <h2>Student Account Setup</h2>
+
+        <div class="school-name">
+            AL-ILYAS SCIENCE ACADEMY
+        </div>
+
+        <p>
+            Enter your Student ID and activation code
+            to create your student account.
+        </p>
+
+        <form id="studentSetupForm">
+
+            <label for="studentID">Student ID</label>
+            <input
+                type="text"
+                id="studentID"
+                placeholder="e.g. ASA/JSS/2026/0001"
+                required
+            >
+
+            <label for="activationCode">Activation Code</label>
+            <input
+                type="text"
+                id="activationCode"
+                placeholder="Enter your 64-character activation code"
+                required
+            >
+
+            <label for="studentPassword">Create Password</label>
+            <input
+                type="password"
+                id="studentPassword"
+                placeholder="Minimum 8 characters"
+                minlength="8"
+                required
+            >
+
+            <label for="confirmPassword">Confirm Password</label>
+            <input
+                type="password"
+                id="confirmPassword"
+                placeholder="Enter password again"
+                required
+            >
+
+            <button type="submit" id="setupButton">
+                Create Student Account
+            </button>
+
+            <div id="setupMessage"></div>
+
+        </form>
+
+        <a href="student-login.html" class="back-link">
+            Already have an account? Login
+        </a>
+
+    </div>
+
+    <!-- SUPABASE CONNECTION -->
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="supabase.js"></script>
+
+    <!-- STUDENT SETUP JAVASCRIPT -->
+
+    <script
+        src="./student-setup.js?v=1"
+        onload="document.getElementById('setupMessage').textContent='STUDENT SETUP JS LOADED SUCCESSFULLY';"
+        onerror="document.getElementById('setupMessage').textContent='ERROR: STUDENT SETUP JS NOT LOADED';">
+    </script>
+
+</body>
+</html>

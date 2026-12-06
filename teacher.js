@@ -1,43 +1,28 @@
+
 // ==========================================
 // AL-ILYAS SCIENCE ACADEMY
-// TEACHER LOGIN SYSTEM
+// TEACHER LOGIN AND PASSWORD RECOVERY
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", function () {
-
-    console.log("TEACHER LOGIN JS LOADED");
-
-    // ======================================
-    // CHECK SUPABASE CONNECTION
-    // ======================================
 
     if (typeof supabaseClient === "undefined") {
         alert("ERROR: Supabase Client is not loaded!");
         return;
     }
 
-    console.log("Supabase Client Loaded");
-
-    // ======================================
-    // GET HTML ELEMENTS
-    // ======================================
-
     const loginForm = document.getElementById("teacherLoginForm");
     const emailInput = document.getElementById("teacherEmail");
     const passwordInput = document.getElementById("teacherPassword");
     const loginButton = document.getElementById("teacherLoginButton");
+    const forgotButton = document.getElementById("forgotPasswordButton");
     const message = document.getElementById("teacherLoginMessage");
 
     if (!loginForm || !emailInput || !passwordInput ||
-        !loginButton || !message) {
-
+        !loginButton || !forgotButton || !message) {
         alert("Teacher Login HTML elements are missing!");
         return;
     }
-
-    // ======================================
-    // DISPLAY MESSAGE
-    // ======================================
 
     function showMessage(text, color = "red") {
         message.textContent = text;
@@ -61,31 +46,26 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         loginButton.disabled = true;
+        forgotButton.disabled = true;
         loginButton.textContent = "Please wait...";
 
         showMessage("Verifying your account...", "#123b63");
 
         try {
 
-            // STEP 1: AUTHENTICATE TEACHER
-
             const { data: authData, error: authError } =
                 await supabaseClient.auth.signInWithPassword({
-                    email: email,
-                    password: password
+                    email,
+                    password
                 });
 
-            if (authError) {
-                throw new Error(authError.message);
-            }
+            if (authError) throw authError;
 
             const user = authData.user;
 
             if (!user) {
                 throw new Error("Unable to verify your account.");
             }
-
-            // STEP 2: LOAD TEACHER PROFILE
 
             const { data: teacher, error: teacherError } =
                 await supabaseClient
@@ -108,26 +88,18 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (!teacher) {
-
                 await supabaseClient.auth.signOut();
-
                 throw new Error(
                     "This account is not registered as a teacher."
                 );
             }
 
-            // STEP 3: CHECK EMPLOYMENT STATUS
-
             if (teacher.employment_status !== "Active") {
-
                 await supabaseClient.auth.signOut();
-
                 throw new Error(
                     "Your teacher account is inactive. Contact the administrator."
                 );
             }
-
-            // STEP 4: LOGIN SUCCESSFUL
 
             showMessage(
                 "Login successful. Opening Teacher Portal...",
@@ -147,7 +119,70 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             loginButton.disabled = false;
+            forgotButton.disabled = false;
             loginButton.textContent = "Login to Teacher Portal";
+        }
+
+    });
+
+    // ======================================
+    // FORGOT PASSWORD / SET PASSWORD
+    // ======================================
+
+    forgotButton.addEventListener("click", async function () {
+
+        const email = emailInput.value.trim();
+
+        if (!email) {
+            showMessage(
+                "Please enter your teacher email address first."
+            );
+            emailInput.focus();
+            return;
+        }
+
+        forgotButton.disabled = true;
+        loginButton.disabled = true;
+        forgotButton.textContent = "Sending recovery email...";
+
+        showMessage(
+            "Please wait while we send your password recovery link...",
+            "#123b63"
+        );
+
+        try {
+
+            const redirectURL =
+                "https://ilyas764.github.io/al-ilyas-science-academy/teacher-setup.html";
+
+            const { error } =
+                await supabaseClient.auth.resetPasswordForEmail(
+                    email,
+                    {
+                        redirectTo: redirectURL
+                    }
+                );
+
+            if (error) throw error;
+
+            showMessage(
+                "If this email belongs to a teacher account, a password recovery link has been sent. Please check your inbox and spam folder.",
+                "green"
+            );
+
+        } catch (error) {
+
+            console.error("Teacher Password Recovery Error:", error);
+
+            showMessage(
+                error.message || "Unable to send recovery email."
+            );
+
+        } finally {
+
+            forgotButton.disabled = false;
+            loginButton.disabled = false;
+            forgotButton.textContent = "Forgot Password? / Set Password";
 
         }
 

@@ -3,108 +3,345 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Parent Dashboard | AL-ILYAS SCIENCE ACADEMY</title>
+
     <link rel="stylesheet" href="style.css">
 
     <style>
-        .parent-dashboard {
-            max-width: 1100px;
-            margin: 30px auto;
-            padding: 20px;
+        :root {
+            --parent-green: #123b2a;
+            --parent-green-light: #1d6043;
+            --parent-gold: #d6ad55;
+            --parent-bg: #f3f6f4;
+            --parent-text: #26352d;
+            --parent-muted: #718078;
+            --parent-border: #e5ebe7;
         }
 
-        .parent-header {
-            background: #123b2a;
-            color: white;
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--parent-bg);
+            color: var(--parent-text);
+            font-family: Arial, sans-serif;
+        }
+
+        .parent-dashboard {
+            width: 100%;
+            max-width: 1250px;
+            margin: auto;
             padding: 25px;
-            border-radius: 12px;
+        }
+
+        /* HEADER */
+
+        .parent-header {
+            background: linear-gradient(
+                120deg,
+                #123b2a,
+                #1d6043
+            );
+            color: white;
+            padding: 30px;
+            border-radius: 18px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 15px;
+            gap: 20px;
             flex-wrap: wrap;
+            box-shadow: 0 8px 25px rgba(18, 59, 42, 0.15);
+        }
+
+        .parent-brand {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .parent-logo {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            background: white;
+            color: var(--parent-green);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 21px;
+            font-weight: 900;
+            border: 2px solid var(--parent-gold);
         }
 
         .parent-header h2 {
             margin: 0 0 8px;
+            font-size: 24px;
         }
 
         .parent-header p {
             margin: 0;
+            color: #e0eee5;
+            font-size: 14px;
         }
 
-        .logout-button {
-            background: #fff;
-            color: #123b2a;
-            border: none;
-            padding: 11px 20px;
-            border-radius: 7px;
-            cursor: pointer;
+        .parent-school-name {
+            margin-top: 7px;
+            font-size: 11px;
+            letter-spacing: 1px;
+            color: #e4c77f;
             font-weight: bold;
         }
 
+        .logout-button {
+            background: white;
+            color: var(--parent-green);
+            border: none;
+            padding: 12px 22px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .logout-button:hover {
+            background: #f0e4c5;
+            transform: translateY(-2px);
+        }
+
+        /* WELCOME */
+
+        .parent-welcome {
+            margin: 25px 0 18px;
+        }
+
+        .parent-welcome h2 {
+            margin: 0 0 7px;
+            color: var(--parent-green);
+            font-size: 23px;
+        }
+
+        .parent-welcome p {
+            margin: 0;
+            color: var(--parent-muted);
+            font-size: 14px;
+        }
+
+        /* QUICK NAVIGATION */
+
+        .parent-navigation {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 20px 0 25px;
+        }
+
+        .parent-navigation a {
+            text-decoration: none;
+            color: var(--parent-green);
+            background: white;
+            border: 1px solid var(--parent-border);
+            padding: 11px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .parent-navigation a:hover {
+            background: var(--parent-green);
+            color: white;
+        }
+
+        /* DASHBOARD SECTIONS */
+
         .dashboard-section {
             background: white;
-            margin-top: 25px;
-            padding: 22px;
-            border-radius: 10px;
-            box-shadow: 0 3px 15px rgba(0,0,0,0.07);
+            margin-top: 20px;
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid var(--parent-border);
+            box-shadow: 0 3px 12px rgba(0,0,0,0.035);
+            scroll-margin-top: 20px;
         }
 
         .dashboard-section h3 {
-            color: #123b2a;
-            margin-top: 0;
+            color: var(--parent-green);
+            margin: 0 0 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--parent-border);
+            font-size: 18px;
         }
 
+        /* STUDENT CARDS */
+
         .student-card {
-            border: 1px solid #ddd;
-            border-left: 5px solid #123b2a;
-            border-radius: 8px;
-            padding: 18px;
+            border: 1px solid var(--parent-border);
+            border-left: 5px solid var(--parent-green);
+            border-radius: 12px;
+            padding: 20px;
             margin-top: 15px;
+            background: #fbfdfb;
+            transition: 0.2s;
+        }
+
+        .student-card:hover {
+            box-shadow: 0 5px 16px rgba(0,0,0,0.06);
+            transform: translateY(-2px);
         }
 
         .student-card h4 {
-            color: #123b2a;
-            margin-top: 0;
+            color: var(--parent-green);
+            margin: 0 0 14px;
+            font-size: 17px;
         }
 
         .student-card p {
-            margin: 8px 0;
+            margin: 10px 0;
+            color: #536158;
+            font-size: 14px;
+            line-height: 1.5;
         }
 
-        .dashboard-message {
-            padding: 15px;
-            text-align: center;
-            color: #555;
-        }
+        /* TABLES */
 
         .table-wrapper {
+            width: 100%;
             overflow-x: auto;
+            border-radius: 9px;
         }
 
         .parent-table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 500px;
+            min-width: 520px;
+            font-size: 14px;
         }
 
         .parent-table th,
         .parent-table td {
-            padding: 12px;
-            border: 1px solid #ddd;
+            padding: 14px;
+            border: 1px solid var(--parent-border);
             text-align: left;
         }
 
         .parent-table th {
-            background: #123b2a;
+            background: var(--parent-green);
             color: white;
+            font-weight: bold;
         }
+
+        .parent-table tr:nth-child(even) {
+            background: #f7faf8;
+        }
+
+        .parent-table tr:hover {
+            background: #edf5ef;
+        }
+
+        /* LOADING AND EMPTY MESSAGES */
+
+        .dashboard-message {
+            padding: 20px;
+            text-align: center;
+            color: var(--parent-muted);
+            font-size: 14px;
+            background: #f8faf8;
+            border-radius: 10px;
+        }
+
+        /* FOOTER */
 
         .parent-footer {
             text-align: center;
-            padding: 25px;
-            color: #666;
+            padding: 30px 15px;
+            color: var(--parent-muted);
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .parent-footer strong {
+            color: var(--parent-green);
+        }
+
+        /* MOBILE RESPONSIVENESS */
+
+        @media (max-width: 650px) {
+
+            .parent-dashboard {
+                padding: 14px;
+            }
+
+            .parent-header {
+                padding: 22px 18px;
+                border-radius: 14px;
+            }
+
+            .parent-brand {
+                gap: 11px;
+            }
+
+            .parent-logo {
+                width: 48px;
+                height: 48px;
+                font-size: 17px;
+            }
+
+            .parent-header h2 {
+                font-size: 19px;
+            }
+
+            .parent-header p {
+                font-size: 13px;
+            }
+
+            .parent-school-name {
+                font-size: 9px;
+            }
+
+            .logout-button {
+                width: 100%;
+                padding: 13px;
+            }
+
+            .parent-welcome h2 {
+                font-size: 20px;
+            }
+
+            .parent-navigation {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+
+            .parent-navigation a {
+                text-align: center;
+                padding: 12px 7px;
+                font-size: 12px;
+            }
+
+            .dashboard-section {
+                padding: 18px 14px;
+                margin-top: 15px;
+                border-radius: 12px;
+            }
+
+            .dashboard-section h3 {
+                font-size: 16px;
+            }
+
+            .student-card {
+                padding: 15px;
+            }
+
+            .parent-table th,
+            .parent-table td {
+                padding: 10px;
+                font-size: 12px;
+            }
         }
     </style>
 </head>
@@ -113,61 +350,174 @@
 
 <div class="parent-dashboard">
 
+    <!-- HEADER -->
+
     <header class="parent-header">
-        <div>
-            <h2>Parent Portal</h2>
-            <p>Welcome, <span id="parentName">Parent</span></p>
+
+        <div class="parent-brand">
+
+            <div class="parent-logo">
+                ASA
+            </div>
+
+            <div>
+                <h2>Parent Portal</h2>
+
+                <p>
+                    Welcome,
+                    <span id="parentName">Parent</span>
+                </p>
+
+                <div class="parent-school-name">
+                    AL-ILYAS SCIENCE ACADEMY
+                </div>
+            </div>
+
         </div>
 
         <button class="logout-button" id="parentLogoutButton">
             Logout
         </button>
+
     </header>
 
-    <section class="dashboard-section">
+
+    <!-- WELCOME MESSAGE -->
+
+    <div class="parent-welcome">
+
+        <h2>Parent Dashboard</h2>
+
+        <p>
+            Monitor your children's academic progress,
+            school fees and important information.
+        </p>
+
+    </div>
+
+
+    <!-- QUICK NAVIGATION -->
+
+    <nav class="parent-navigation">
+
+        <a href="#childrenSection">My Children</a>
+
+        <a href="#resultsSection">Academic Results</a>
+
+        <a href="#feesSection">School Fees</a>
+
+        <a href="#paymentsSection">Payment History</a>
+
+        <a href="#admissionsSection">Admission Info</a>
+
+    </nav>
+
+
+    <!-- CHILDREN -->
+
+    <section
+        class="dashboard-section"
+        id="childrenSection"
+    >
+
         <h3>My Children</h3>
+
         <div id="parentStudents" class="dashboard-message">
             Loading student information...
         </div>
+
     </section>
 
-    <section class="dashboard-section">
+
+    <!-- RESULTS -->
+
+    <section
+        class="dashboard-section"
+        id="resultsSection"
+    >
+
         <h3>Academic Results</h3>
+
         <div id="parentResults" class="dashboard-message">
             Loading academic results...
         </div>
+
     </section>
 
-    <section class="dashboard-section">
+
+    <!-- SCHOOL FEES -->
+
+    <section
+        class="dashboard-section"
+        id="feesSection"
+    >
+
         <h3>School Fees</h3>
+
         <div id="parentFees" class="dashboard-message">
             Loading school fees...
         </div>
+
     </section>
 
-    <section class="dashboard-section">
+
+    <!-- PAYMENT HISTORY -->
+
+    <section
+        class="dashboard-section"
+        id="paymentsSection"
+    >
+
         <h3>Payment History</h3>
+
         <div id="parentPayments" class="dashboard-message">
             Loading payment history...
         </div>
+
     </section>
 
-    <section class="dashboard-section">
+
+    <!-- ADMISSION INFORMATION -->
+
+    <section
+        class="dashboard-section"
+        id="admissionsSection"
+    >
+
         <h3>Admission Information</h3>
+
         <div id="parentAdmissions" class="dashboard-message">
             Loading admission information...
         </div>
+
     </section>
 
 </div>
 
+
+<!-- FOOTER -->
+
 <footer class="parent-footer">
-    AL-ILYAS SCIENCE ACADEMY<br>
+
+    <strong>AL-ILYAS SCIENCE ACADEMY</strong>
+
+    <br>
+
     Parent Portal
+
+    <br>
+
+    Excellence, Discipline and Knowledge
+
 </footer>
 
+
+<!-- EXISTING JAVASCRIPT FILES: DO NOT CHANGE -->
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script src="supabase.js"></script>
+
 <script src="parent-dashboard.js"></script>
 
 </body>

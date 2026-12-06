@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -64,6 +65,11 @@
             margin-top: 18px;
             text-align: center;
             font-weight: bold;
+            line-height: 1.6;
+        }
+
+        .hidden {
+            display: none;
         }
     </style>
 </head>
@@ -74,15 +80,13 @@
 
     <h2>Teacher Account Setup</h2>
 
-    <p>
-        AL-ILYAS SCIENCE ACADEMY
+    <p>AL-ILYAS SCIENCE ACADEMY</p>
+
+    <p id="setupDescription">
+        Please wait while we verify your invitation.
     </p>
 
-    <p>
-        Create a secure password to activate your teacher account.
-    </p>
-
-    <form id="teacherSetupForm">
+    <form id="teacherSetupForm" class="hidden">
 
         <label for="newPassword">New Password</label>
 
@@ -90,6 +94,7 @@
             type="password"
             id="newPassword"
             minlength="8"
+            autocomplete="new-password"
             placeholder="Enter new password"
             required
         >
@@ -100,6 +105,7 @@
             type="password"
             id="confirmPassword"
             minlength="8"
+            autocomplete="new-password"
             placeholder="Confirm new password"
             required
         >
@@ -108,9 +114,9 @@
             Activate Teacher Account
         </button>
 
-        <div id="setupMessage"></div>
-
     </form>
+
+    <div id="setupMessage"></div>
 
 </div>
 
@@ -118,20 +124,225 @@
 <script src="supabase.js"></script>
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
 
     const form = document.getElementById("teacherSetupForm");
     const button = document.getElementById("setupButton");
     const message = document.getElementById("setupMessage");
+    const description = document.getElementById("setupDescription");
+
+    let invitationVerified = false;
 
     function showMessage(text, color = "red") {
         message.textContent = text;
         message.style.color = color;
     }
 
+    function showError(text) {
+        invitationVerified = false;
+        form.classList.add("hidden");
+        description.textContent = "Teacher Account Verification";
+        showMessage(text, "red");
+    }
+
+    try {
+
+        if (
+            typeof supabaseClient === "undefined" ||
+            !supabaseClient
+        ) {
+            throw new Error(
+                "Supabase connection is unavailable. Please refresh the page."
+            );
+        }
+
+        // =====================================
+        // CHECK INVITATION URL
+        // =====================================
+
+        const url = new URL(window.location.href);
+
+        const queryParams = url.searchParams;
+
+        const hashParams = new URLSearchParams(
+            url.hash.replace(/^#/, "")
+        );
+
+        const urlError =
+            queryParams.get("error_description") ||
+            hashParams.get("error_description");
+
+        if (urlError) {
+            throw new Error(
+                "Invitation error: " + urlError
+            );
+        }
+
+        // =====================================
+        // CHECK SUPABASE SESSION
+        // =====================================
+
+        let sessionResult =
+            await supabaseClient.auth.getSession();
+
+        if (sessionResult.error) {
+            throw sessionResult.error;
+        }
+
+        let session = sessionResult.data.session;
+
+        // =====================================
+        // HANDLE INVITATION TOKEN HASH
+        // =====================================
+
+        if (!session) {
+
+            const tokenHash = queryParams.get("token_hash");
+
+            const tokenType = queryParams.get("type");
+
+            if (tokenHash && tokenType === "invite") {
+
+                const {
+                    data,
+                    error
+                } = await supabaseClient.auth.verifyOtp({
+                    token_hash: tokenHash,
+                    type: "invite"
+                });
+
+                if (error) throw error;
+
+                session = data.session;
+            }
+        }
+
+        // =====================================
+        // HANDLE ACCESS AND REFRESH TOKENS
+        // =====================================
+
+        if (!session) {
+
+            const accessToken =
+                hashParams.get("access_token");
+
+            const refreshToken =
+                hashParams.get("refresh_token");
+
+            if (accessToken && refreshToken) {
+
+                const {
+                    data,
+                    error
+                } = await supabaseClient.auth.setSession({
+                    access_token: accessToken,
+                    refresh_token: refreshToken
+                });
+
+                if (error) throw error;
+
+                session = data.session;
+            }
+        }
+
+        // =====================================
+        // HANDLE PKCE AUTHORIZATION CODE
+        // =====================================
+
+        if (!session) {
+
+            const authCode = queryParams.get("code");
+
+            if (authCode) {
+
+                const {
+                    data,
+                    error
+                } = await supabaseClient.auth.exchangeCodeForSession(
+                    authCode
+                );
+
+                if (error) throw error;
+
+                session = data.session;
+            }
+        }
+
+        // =====================================
+        // FINAL SESSION CHECK
+        // =====================================
+
+        if (!session) {
+
+            const {
+                data,
+                error
+            } = await supabaseClient.auth.getSession();
+
+            if (error) throw error;
+
+            session = data.session;
+        }
+
+        if (!session || !session.user) {
+
+            throw new Error(
+                "Your invitation could not be verified or has expired. Please contact the school administrator for a new invitation."
+            );
+        }
+
+        // =====================================
+        // INVITATION VERIFIED
+        // =====================================
+
+        invitationVerified = true;
+
+        description.textContent =
+            "Create a secure password to activate your teacher account.";
+
+        form.classList.remove("hidden");
+
+        showMessage(
+            "Invitation verified successfully. You can now create your password.",
+            "green"
+        );
+
+        // Remove authentication tokens from visible URL
+        window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Teacher Invitation Verification Error:",
+            error
+        );
+
+        showError(
+            error.message ||
+            "Unable to verify your invitation. Please request a new invitation."
+        );
+
+        return;
+    }
+
+    // =====================================
+    // ACTIVATE TEACHER ACCOUNT
+    // =====================================
+
     form.addEventListener("submit", async function (event) {
 
         event.preventDefault();
+
+        if (!invitationVerified) {
+            showMessage(
+                "Please verify your invitation before continuing."
+            );
+            return;
+        }
 
         const password =
             document.getElementById("newPassword").value;
@@ -140,12 +351,16 @@ document.addEventListener("DOMContentLoaded", function () {
             document.getElementById("confirmPassword").value;
 
         if (password.length < 8) {
-            showMessage("Password must contain at least 8 characters.");
+            showMessage(
+                "Password must contain at least 8 characters."
+            );
             return;
         }
 
         if (password !== confirmPassword) {
-            showMessage("Passwords do not match.");
+            showMessage(
+                "Passwords do not match."
+            );
             return;
         }
 
@@ -161,23 +376,34 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (userError || !user) {
                 throw new Error(
-                    "Your invitation session is invalid or expired. Please request a new invitation."
+                    "Your invitation session has expired. Please request a new invitation."
                 );
             }
 
-            const { error } =
-                await supabaseClient.auth.updateUser({
-                    password: password
-                });
+            const {
+                data,
+                error
+            } = await supabaseClient.auth.updateUser({
+                password: password
+            });
 
             if (error) throw error;
 
+            if (!data.user) {
+                throw new Error(
+                    "Password update could not be confirmed."
+                );
+            }
+
             showMessage(
-                "Your teacher account has been activated successfully!",
+                "Your teacher account has been activated successfully! Redirecting to login...",
                 "green"
             );
 
             button.textContent = "Account Activated";
+
+            document.getElementById("newPassword").disabled = true;
+            document.getElementById("confirmPassword").disabled = true;
 
             setTimeout(async function () {
 
@@ -189,15 +415,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } catch (error) {
 
-            console.error("Teacher Setup Error:", error);
+            console.error(
+                "Teacher Account Setup Error:",
+                error
+            );
 
             showMessage(
-                error.message || "Unable to activate your account."
+                error.message ||
+                "Unable to activate your teacher account."
             );
 
             button.disabled = false;
             button.textContent = "Activate Teacher Account";
-
         }
 
     });

@@ -1,4 +1,3 @@
-
 // =====================================
 // AL-ILYAS SCIENCE ACADEMY
 // PROFESSIONAL ADMIN DASHBOARD
@@ -316,6 +315,9 @@ function showAdminDashboard() {
                  <button class="admin-nav-button"
     data-page="teachers">Teacher Management</button>   
 
+                  <button class="admin-nav-button"
+    data-page="parents">Parent Management</button>
+
                     <button class="admin-nav-button"
     data-page="registrations">Submitted Registrations</button>
     
@@ -378,16 +380,17 @@ function openAdminPage(page) {
     const title = document.getElementById("adminPageTitle");
 
     const titles = {
-    overview: "Dashboard Overview",
-    applications: "Admission Applications",
-    students: "Student Records",
-    registrations: "Submitted Registrations",
-    payments: "Student Payments",
-    admissionfee: "Manage Admission Fee",
-    fees: "Manage School Fees",
-    term: "Current Academic Term",
-    teachers: "Teacher Management"
-};
+        overview: "Dashboard Overview",
+        applications: "Admission Applications",
+        students: "Student Records",
+        registrations: "Submitted Registrations",
+        payments: "Student Payments",
+        admissionfee: "Manage Admission Fee",
+        fees: "Manage School Fees",
+        term: "Current Academic Term",
+        teachers: "Teacher Management",
+        parents: "Parent Management"
+    };
 
     title.textContent = titles[page] || "Admin Dashboard";
 
@@ -400,6 +403,7 @@ function openAdminPage(page) {
     if (page === "fees") loadFeeManagement();
     if (page === "term") loadAcademicSettings();
     if (page === "teachers") loadTeacherManagement();
+    if (page === "parents") loadParentManagement();
 }
 
 
@@ -2879,4 +2883,298 @@ async function loadTeacherRecords() {
             "Could not load teachers: " + error.message;
 
     }
+}
+
+// =====================================
+// PARENT MANAGEMENT
+// =====================================
+
+async function loadParentManagement() {
+    const area = document.getElementById("adminWorkArea");
+
+    area.innerHTML = `
+        <div class="admin-card">
+            <h2>Create Parent Account</h2>
+
+            <form id="createParentForm">
+
+                <label>Parent Full Name</label>
+                <input type="text" id="parentFullName"
+                    placeholder="Enter parent full name" required>
+
+                <label>Email Address</label>
+                <input type="email" id="parentEmail"
+                    placeholder="Enter parent email" required>
+
+                <label>Phone Number</label>
+                <input type="tel" id="parentPhone"
+                    placeholder="Enter phone number">
+
+                <h3>Select Student(s)</h3>
+
+                <div id="parentStudentList">
+                    Loading students...
+                </div>
+
+                <button type="submit" id="createParentButton">
+                    Create Parent Account
+                </button>
+
+                <p id="parentMessage"></p>
+            </form>
+        </div>
+
+        <div class="admin-card">
+            <h2>Registered Parents</h2>
+            <div id="registeredParentsList">
+                Loading parents...
+            </div>
+        </div>
+    `;
+
+    const studentList = document.getElementById("parentStudentList");
+
+    // LOAD STUDENTS
+    const { data: students, error: studentsError } =
+        await supabaseClient
+            .from("students")
+            .select("id, student_id, full_name, school_section, class_name")
+            .order("full_name");
+
+    if (studentsError) {
+        studentList.innerHTML = "Unable to load students.";
+        console.error(studentsError);
+        return;
+    }
+
+    if (!students || students.length === 0) {
+        studentList.innerHTML = "No students found.";
+        return;
+    }
+
+    studentList.innerHTML = students.map(student => `
+        <label style="
+            display:flex;
+            align-items:center;
+            gap:10px;
+            padding:12px;
+            margin-bottom:8px;
+            background:#f5f7fa;
+            border-radius:8px;
+        ">
+            <input
+                type="checkbox"
+                class="parentStudentCheckbox"
+                value="${escapeParentHTML(student.id)}"
+            >
+
+            <span>
+                <strong>${escapeParentHTML(student.full_name)}</strong><br>
+                <small>
+                    ${escapeParentHTML(student.student_id || "No Student ID")}
+                    |
+                    ${escapeParentHTML(student.school_section || "")}
+                    |
+                    ${escapeParentHTML(student.class_name || "")}
+                </small>
+            </span>
+        </label>
+    `).join("");
+
+    // CREATE PARENT ACCOUNT
+    document.getElementById("createParentForm")
+        .addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const button =
+                document.getElementById("createParentButton");
+
+            const message =
+                document.getElementById("parentMessage");
+
+            const fullName =
+                document.getElementById("parentFullName").value.trim();
+
+            const email =
+                document.getElementById("parentEmail").value.trim();
+
+            const phone =
+                document.getElementById("parentPhone").value.trim();
+
+            const selectedStudents = [
+                ...document.querySelectorAll(
+                    ".parentStudentCheckbox:checked"
+                )
+            ].map(input => input.value);
+
+            if (selectedStudents.length === 0) {
+                message.style.color = "red";
+                message.textContent =
+                    "Please select at least one student.";
+                return;
+            }
+
+            if (!confirm(
+                "Create this parent account and send an invitation email?"
+            )) {
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = "Creating Account...";
+
+            message.textContent = "";
+
+            try {
+                const { data, error } =
+                    await supabaseClient.functions.invoke(
+                        "parent-account",
+                        {
+                            body: {
+                                full_name: fullName,
+                                email: email,
+                                phone: phone,
+                                student_ids: selectedStudents
+                            }
+                        }
+                    );
+
+                if (error) throw error;
+
+                if (!data || !data.success) {
+                    throw new Error(
+                        data?.error || "Parent account creation failed."
+                    );
+                }
+
+                message.style.color = "green";
+                message.textContent =
+                    "Parent account created successfully. Invitation email sent.";
+
+                alert(
+                    "Parent account created successfully!\n" +
+                    "Students linked: " + data.students_linked
+                );
+
+                document.getElementById("createParentForm").reset();
+
+                await loadParentManagement();
+
+            } catch (error) {
+                console.error("Parent Account Error:", error);
+
+                message.style.color = "red";
+                message.textContent =
+                    error.message || "Unable to create parent account.";
+
+            } finally {
+                button.disabled = false;
+                button.textContent = "Create Parent Account";
+            }
+        });
+
+    // LOAD REGISTERED PARENTS
+    await loadRegisteredParents();
+}
+
+
+// =====================================
+// LOAD REGISTERED PARENTS
+// =====================================
+
+async function loadRegisteredParents() {
+    const container =
+        document.getElementById("registeredParentsList");
+
+    if (!container) return;
+
+    const { data: parents, error } =
+        await supabaseClient
+            .from("parent_profiles")
+            .select(`
+                id,
+                full_name,
+                email,
+                phone,
+                account_status,
+                parent_student_links (
+                    students (
+                        student_id,
+                        full_name,
+                        school_section,
+                        class_name
+                    )
+                )
+            `)
+            .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Load Parents Error:", error);
+        container.innerHTML = "Unable to load parent records.";
+        return;
+    }
+
+    if (!parents || parents.length === 0) {
+        container.innerHTML = "No parent accounts created yet.";
+        return;
+    }
+
+    container.innerHTML = parents.map(parent => {
+        const linkedStudents =
+            (parent.parent_student_links || [])
+                .map(link => {
+                    const student = link.students;
+
+                    if (!student) return "";
+
+                    return `
+                        <li>
+                            ${escapeParentHTML(student.full_name)}
+                            (${escapeParentHTML(student.student_id || "No ID")})
+                            - ${escapeParentHTML(student.school_section || "")}
+                            ${escapeParentHTML(student.class_name || "")}
+                        </li>
+                    `;
+                }).join("");
+
+        return `
+            <div style="
+                background:#f5f7fa;
+                padding:15px;
+                margin-bottom:12px;
+                border-radius:10px;
+            ">
+                <h3>${escapeParentHTML(parent.full_name)}</h3>
+
+                <p>Email: ${escapeParentHTML(parent.email)}</p>
+                <p>Phone: ${escapeParentHTML(parent.phone || "Not provided")}</p>
+
+                <p>
+                    Status:
+                    <strong>${escapeParentHTML(parent.account_status)}</strong>
+                </p>
+
+                <h4>Linked Students</h4>
+
+                <ul>
+                    ${linkedStudents || "<li>No linked students</li>"}
+                </ul>
+            </div>
+        `;
+    }).join("");
+}
+
+
+// =====================================
+// ESCAPE PARENT DATA
+// =====================================
+
+function escapeParentHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
 }

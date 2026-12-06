@@ -27,6 +27,7 @@
         .setup-container p {
             text-align: center;
             color: #666;
+            line-height: 1.6;
         }
 
         .setup-container label {
@@ -83,7 +84,7 @@
     <p>AL-ILYAS SCIENCE ACADEMY</p>
 
     <p id="setupDescription">
-        Please wait while we verify your invitation.
+        Please wait while we verify your account.
     </p>
 
     <form id="teacherSetupForm" class="hidden">
@@ -111,7 +112,7 @@
         >
 
         <button type="submit" id="setupButton">
-            Activate Teacher Account
+            Save Password
         </button>
 
     </form>
@@ -131,7 +132,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const message = document.getElementById("setupMessage");
     const description = document.getElementById("setupDescription");
 
-    let invitationVerified = false;
+    let verified = false;
 
     function showMessage(text, color = "red") {
         message.textContent = text;
@@ -139,9 +140,9 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     function showError(text) {
-        invitationVerified = false;
+        verified = false;
         form.classList.add("hidden");
-        description.textContent = "Teacher Account Verification";
+        description.textContent = "Account Verification";
         showMessage(text, "red");
     }
 
@@ -151,14 +152,8 @@ document.addEventListener("DOMContentLoaded", async function () {
             typeof supabaseClient === "undefined" ||
             !supabaseClient
         ) {
-            throw new Error(
-                "Supabase connection is unavailable. Please refresh the page."
-            );
+            throw new Error("Supabase connection is unavailable.");
         }
-
-        // =====================================
-        // CHECK INVITATION URL
-        // =====================================
 
         const url = new URL(window.location.href);
 
@@ -174,42 +169,40 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (urlError) {
             throw new Error(
-                "Invitation error: " + urlError
+                "Verification error: " + urlError
             );
         }
 
         // =====================================
-        // CHECK SUPABASE SESSION
+        // CHECK EXISTING SESSION
         // =====================================
 
-        let sessionResult =
+        let { data: sessionData, error: sessionError } =
             await supabaseClient.auth.getSession();
 
-        if (sessionResult.error) {
-            throw sessionResult.error;
-        }
+        if (sessionError) throw sessionError;
 
-        let session = sessionResult.data.session;
+        let session = sessionData.session;
 
         // =====================================
-        // HANDLE INVITATION TOKEN HASH
+        // HANDLE INVITATION OR RECOVERY TOKEN
         // =====================================
 
         if (!session) {
 
             const tokenHash = queryParams.get("token_hash");
-
             const tokenType = queryParams.get("type");
 
-            if (tokenHash && tokenType === "invite") {
+            if (
+                tokenHash &&
+                (tokenType === "invite" || tokenType === "recovery")
+            ) {
 
-                const {
-                    data,
-                    error
-                } = await supabaseClient.auth.verifyOtp({
-                    token_hash: tokenHash,
-                    type: "invite"
-                });
+                const { data, error } =
+                    await supabaseClient.auth.verifyOtp({
+                        token_hash: tokenHash,
+                        type: tokenType
+                    });
 
                 if (error) throw error;
 
@@ -223,21 +216,16 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (!session) {
 
-            const accessToken =
-                hashParams.get("access_token");
-
-            const refreshToken =
-                hashParams.get("refresh_token");
+            const accessToken = hashParams.get("access_token");
+            const refreshToken = hashParams.get("refresh_token");
 
             if (accessToken && refreshToken) {
 
-                const {
-                    data,
-                    error
-                } = await supabaseClient.auth.setSession({
-                    access_token: accessToken,
-                    refresh_token: refreshToken
-                });
+                const { data, error } =
+                    await supabaseClient.auth.setSession({
+                        access_token: accessToken,
+                        refresh_token: refreshToken
+                    });
 
                 if (error) throw error;
 
@@ -246,7 +234,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         // =====================================
-        // HANDLE PKCE AUTHORIZATION CODE
+        // HANDLE PKCE CODE
         // =====================================
 
         if (!session) {
@@ -255,12 +243,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             if (authCode) {
 
-                const {
-                    data,
-                    error
-                } = await supabaseClient.auth.exchangeCodeForSession(
-                    authCode
-                );
+                const { data, error } =
+                    await supabaseClient.auth.exchangeCodeForSession(
+                        authCode
+                    );
 
                 if (error) throw error;
 
@@ -272,42 +258,36 @@ document.addEventListener("DOMContentLoaded", async function () {
         // FINAL SESSION CHECK
         // =====================================
 
-        if (!session) {
+        const { data: finalSession, error: finalError } =
+            await supabaseClient.auth.getSession();
 
-            const {
-                data,
-                error
-            } = await supabaseClient.auth.getSession();
+        if (finalError) throw finalError;
 
-            if (error) throw error;
-
-            session = data.session;
-        }
+        session = finalSession.session || session;
 
         if (!session || !session.user) {
-
             throw new Error(
-                "Your invitation could not be verified or has expired. Please contact the school administrator for a new invitation."
+                "Your link is invalid or has expired. Please request a new password recovery link."
             );
         }
 
         // =====================================
-        // INVITATION VERIFIED
+        // VERIFICATION SUCCESSFUL
         // =====================================
 
-        invitationVerified = true;
+        verified = true;
 
         description.textContent =
-            "Create a secure password to activate your teacher account.";
+            "Your account has been verified. Create your password below.";
 
         form.classList.remove("hidden");
 
         showMessage(
-            "Invitation verified successfully. You can now create your password.",
+            "Account verified successfully. You can now set your password.",
             "green"
         );
 
-        // Remove authentication tokens from visible URL
+        // Remove tokens from browser address bar
         window.history.replaceState(
             {},
             document.title,
@@ -316,31 +296,26 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     } catch (error) {
 
-        console.error(
-            "Teacher Invitation Verification Error:",
-            error
-        );
+        console.error("Teacher Setup Verification Error:", error);
 
         showError(
             error.message ||
-            "Unable to verify your invitation. Please request a new invitation."
+            "Unable to verify your account. Please request a new link."
         );
 
         return;
     }
 
     // =====================================
-    // ACTIVATE TEACHER ACCOUNT
+    // SAVE TEACHER PASSWORD
     // =====================================
 
     form.addEventListener("submit", async function (event) {
 
         event.preventDefault();
 
-        if (!invitationVerified) {
-            showMessage(
-                "Please verify your invitation before continuing."
-            );
+        if (!verified) {
+            showMessage("Please verify your account first.");
             return;
         }
 
@@ -358,49 +333,32 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         if (password !== confirmPassword) {
-            showMessage(
-                "Passwords do not match."
-            );
+            showMessage("Passwords do not match.");
             return;
         }
 
         button.disabled = true;
-        button.textContent = "Activating Account...";
+        button.textContent = "Saving Password...";
 
         try {
 
-            const {
-                data: { user },
-                error: userError
-            } = await supabaseClient.auth.getUser();
-
-            if (userError || !user) {
-                throw new Error(
-                    "Your invitation session has expired. Please request a new invitation."
-                );
-            }
-
-            const {
-                data,
-                error
-            } = await supabaseClient.auth.updateUser({
-                password: password
-            });
+            const { data, error } =
+                await supabaseClient.auth.updateUser({
+                    password: password
+                });
 
             if (error) throw error;
 
             if (!data.user) {
-                throw new Error(
-                    "Password update could not be confirmed."
-                );
+                throw new Error("Password update could not be confirmed.");
             }
 
             showMessage(
-                "Your teacher account has been activated successfully! Redirecting to login...",
+                "Your password has been saved successfully! Redirecting to Teacher Login...",
                 "green"
             );
 
-            button.textContent = "Account Activated";
+            button.textContent = "Password Saved";
 
             document.getElementById("newPassword").disabled = true;
             document.getElementById("confirmPassword").disabled = true;
@@ -409,24 +367,20 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                 await supabaseClient.auth.signOut();
 
-                window.location.href = "teacher-login.html";
+                window.location.replace("teacher-login.html");
 
             }, 2500);
 
         } catch (error) {
 
-            console.error(
-                "Teacher Account Setup Error:",
-                error
-            );
+            console.error("Teacher Password Setup Error:", error);
 
             showMessage(
-                error.message ||
-                "Unable to activate your teacher account."
+                error.message || "Unable to save your password."
             );
 
             button.disabled = false;
-            button.textContent = "Activate Teacher Account";
+            button.textContent = "Save Password";
         }
 
     });

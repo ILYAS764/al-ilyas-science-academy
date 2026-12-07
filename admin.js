@@ -411,7 +411,6 @@ function openAdminPage(page) {
     if (page === "term") loadAcademicSettings();
     if (page === "teachers") loadTeacherManagement();
     if (page === "parents") loadParentManagement();
-
     if (page === "assessments") loadAssessmentSettings();
 }
 

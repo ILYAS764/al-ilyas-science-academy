@@ -646,20 +646,50 @@ document.addEventListener("DOMContentLoaded", async function () {
                 Students — ${escapeHTML(selectedAssignment.school_subjects.class_name)}
             </h3>
 
-            <p>
-                Maximum Scores:
-                CA1 = ${escapeHTML(assessment.ca1_max)},
-                CA2 = ${escapeHTML(assessment.ca2_max)},
-                Exam = ${escapeHTML(assessment.exam_max)}
-            </p>
+         <table style="
+    width:100%;
+    border-collapse:collapse;
+    margin:15px 0;
+    text-align:center;
+">
+    <thead>
+        <tr style="background:#123b63;color:white;">
+            <th style="padding:12px;">SUBJECT</th>
+            <th style="padding:12px;">CA1</th>
+            <th style="padding:12px;">CA2</th>
+            <th style="padding:12px;">EXAM</th>
+        </tr>
+    </thead>
 
-            <p>
-                Total Maximum Score:
-                ${Number(assessment.ca1_max) +
-                  Number(assessment.ca2_max) +
-                  Number(assessment.exam_max)}
-            </p>
+    <tbody>
+        <tr>
+            <td style="padding:12px;border:1px solid #ddd;">
+                <strong>
+                    ${escapeHTML(selectedAssignment.school_subjects.subject_name)}
+                </strong>
+            </td>
 
+            <td style="padding:12px;border:1px solid #ddd;">
+                ${Number(assessment.ca1_max)}
+            </td>
+
+            <td style="padding:12px;border:1px solid #ddd;">
+                ${Number(assessment.ca2_max)}
+            </td>
+
+            <td style="padding:12px;border:1px solid #ddd;">
+                ${Number(assessment.exam_max)}
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    <strong>Total Maximum Score:</strong>
+    ${Number(assessment.ca1_max) +
+      Number(assessment.ca2_max) +
+      Number(assessment.exam_max)}
+</p>
             ${currentStudents.map(function (student, index) {
 
                 const result = existingResults[student.id];

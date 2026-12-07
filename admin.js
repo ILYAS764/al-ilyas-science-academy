@@ -340,6 +340,9 @@ function showAdminDashboard() {
 
                 <button class="admin-nav-button"
                     data-page="assessments">Assessment Settings</button>
+                    
+                <button class="admin-nav-button"
+data-page="results">Result Management</button>
 
                 <button class="admin-nav-button"
                     id="adminLogoutButton">Logout</button>
@@ -400,8 +403,9 @@ function openAdminPage(page) {
         teachers: "Teacher Management",
         teacherassignments: "Teacher Class & Subject Assignment",
         parents: "Parent Management",
-        assessments: "Assessment Settings"
-    };
+        assessments: "Assessment Settings",
+        results: "Result Management"
+   };
 
     title.textContent = titles[page] || "Admin Dashboard";
 
@@ -417,6 +421,7 @@ function openAdminPage(page) {
     if (page === "teacherassignments") loadTeacherAssignments();
     if (page === "parents") loadParentManagement();
     if (page === "assessments") loadAssessmentSettings();
+    if (page === "results") loadResultManagement();
 }
 
 

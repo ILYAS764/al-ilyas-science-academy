@@ -922,19 +922,18 @@ document.addEventListener("DOMContentLoaded", async function () {
         const total = Number((ca1 + ca2 + exam).toFixed(2));
         const gradeInfo = calculateGrade(total);
 
-        const payload = {
-            student_id: studentId,
-            subject_id: selectedAssignment.school_subjects.id,
-            assessment_id: assessment.id,
-            teacher_id: currentTeacher.id,
-            ca1_score: ca1,
-            ca2_score: ca2,
-            exam_score: exam,
-            total_score: total,
-            grade: gradeInfo.grade,
-            remark: gradeInfo.remark,
-            result_status: status
-        };
+      const payload = {
+    student_id: studentId,
+    subject_id: selectedAssignment.school_subjects.id,
+    assessment_id: assessment.id,
+    teacher_id: currentTeacher.id,
+    ca1_score: ca1,
+    ca2_score: ca2,
+    exam_score: exam,
+    grade: gradeInfo.grade,
+    remark: gradeInfo.remark,
+    result_status: status
+};
 
         const originalText = button.textContent;
 

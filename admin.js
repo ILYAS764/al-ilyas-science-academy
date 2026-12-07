@@ -288,6 +288,7 @@ function addDashboardStyles() {
     document.head.appendChild(style);
 }
 
+
 // =====================================
 // SHOW ADMIN DASHBOARD
 // =====================================
@@ -312,17 +313,18 @@ function showAdminDashboard() {
                 <button class="admin-nav-button"
                     data-page="students">Students</button>
 
-                 <button class="admin-nav-button"
-    data-page="teachers">Teacher Management</button>   
+                <button class="admin-nav-button"
+                    data-page="teachers">Teacher Management</button>
 
-                  <button class="admin-nav-button"
-    data-page="parents">Parent Management</button>
+                <button class="admin-nav-button"
+                    data-page="parents">Parent Management</button>
 
-                    <button class="admin-nav-button"
-    data-page="registrations">Submitted Registrations</button>
-    
-                    <button class="admin-nav-button"
-    data-page="payments">Student Payments</button>
+                <button class="admin-nav-button"
+                    data-page="registrations">Submitted Registrations</button>
+
+                <button class="admin-nav-button"
+                    data-page="payments">Student Payments</button>
+
                 <button class="admin-nav-button"
                     data-page="admissionfee">Admission Fee</button>
 
@@ -331,6 +333,9 @@ function showAdminDashboard() {
 
                 <button class="admin-nav-button"
                     data-page="term">Current Term</button>
+
+                <button class="admin-nav-button"
+                    data-page="assessments">Assessment Settings</button>
 
                 <button class="admin-nav-button"
                     id="adminLogoutButton">Logout</button>
@@ -372,6 +377,7 @@ function showAdminDashboard() {
     openAdminPage("overview");
 }
 
+
 // =====================================
 // OPEN ADMIN PAGE
 // =====================================
@@ -389,7 +395,8 @@ function openAdminPage(page) {
         fees: "Manage School Fees",
         term: "Current Academic Term",
         teachers: "Teacher Management",
-        parents: "Parent Management"
+        parents: "Parent Management",
+        assessments: "Assessment Settings"
     };
 
     title.textContent = titles[page] || "Admin Dashboard";
@@ -404,6 +411,8 @@ function openAdminPage(page) {
     if (page === "term") loadAcademicSettings();
     if (page === "teachers") loadTeacherManagement();
     if (page === "parents") loadParentManagement();
+
+    if (page === "assessments") loadAssessmentSettings();
 }
 
 

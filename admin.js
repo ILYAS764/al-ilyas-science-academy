@@ -289,6 +289,7 @@ function addDashboardStyles() {
 }
 
 
+
 // =====================================
 // SHOW ADMIN DASHBOARD
 // =====================================
@@ -315,6 +316,9 @@ function showAdminDashboard() {
 
                 <button class="admin-nav-button"
                     data-page="teachers">Teacher Management</button>
+
+                <button class="admin-nav-button"
+                    data-page="teacherassignments">Teacher Class & Subject Assignment</button>
 
                 <button class="admin-nav-button"
                     data-page="parents">Parent Management</button>
@@ -377,7 +381,6 @@ function showAdminDashboard() {
     openAdminPage("overview");
 }
 
-
 // =====================================
 // OPEN ADMIN PAGE
 // =====================================
@@ -395,6 +398,7 @@ function openAdminPage(page) {
         fees: "Manage School Fees",
         term: "Current Academic Term",
         teachers: "Teacher Management",
+        teacherassignments: "Teacher Class & Subject Assignment",
         parents: "Parent Management",
         assessments: "Assessment Settings"
     };
@@ -410,6 +414,7 @@ function openAdminPage(page) {
     if (page === "fees") loadFeeManagement();
     if (page === "term") loadAcademicSettings();
     if (page === "teachers") loadTeacherManagement();
+    if (page === "teacherassignments") loadTeacherAssignments();
     if (page === "parents") loadParentManagement();
     if (page === "assessments") loadAssessmentSettings();
 }
@@ -3186,3 +3191,6 @@ function escapeParentHTML(value) {
         "'": "&#39;"
     })[character]);
 }
+
+
+

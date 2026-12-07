@@ -3193,4 +3193,397 @@ function escapeParentHTML(value) {
 }
 
 
+// =============================================
+// TEACHER CLASS & SUBJECT ASSIGNMENT
+// =============================================
+
+async function loadTeacherAssignments() {
+    const area = document.getElementById("adminWorkArea");
+
+    area.innerHTML = "<p>Loading teacher assignments...</p>";
+
+    try {
+        const [teachersResult, settingsResult, assignmentsResult] =
+            await Promise.all([
+                supabaseClient
+                    .from("teacher_profiles")
+                    .select("id, full_name, staff_id")
+                    .eq("employment_status", "Active")
+                    .order("full_name"),
+
+                supabaseClient
+                    .from("academic_settings")
+                    .select("academic_session")
+                    .eq("id", 1)
+                    .single(),
+
+                supabaseClient
+                    .from("teacher_class_assignments")
+                    .select(`
+                        id,
+                        teacher_id,
+                        subject_id,
+                        academic_session,
+                        is_active,
+                        teacher_profiles (
+                            full_name,
+                            staff_id
+                        ),
+                        school_subjects (
+                            school_section,
+                            class_name,
+                            subject_name
+                        )
+                    `)
+                    .order("created_at", { ascending: false })
+            ]);
+
+        if (teachersResult.error) throw teachersResult.error;
+        if (settingsResult.error) throw settingsResult.error;
+        if (assignmentsResult.error) throw assignmentsResult.error;
+
+        const teachers = teachersResult.data || [];
+        const assignments = assignmentsResult.data || [];
+        const currentSession = settingsResult.data.academic_session;
+
+        area.innerHTML = `
+            <div class="admin-card">
+
+                <h3>Assign Class and Subject to Teacher</h3>
+
+                <form id="teacherAssignmentForm">
+
+                    <label>Select Teacher</label>
+                    <select id="assignmentTeacher" required>
+                        <option value="">Choose Teacher</option>
+                        ${teachers.map(teacher => `
+                            <option value="${teacher.id}">
+                                ${escapeHTML(teacher.full_name)}
+                                (${escapeHTML(teacher.staff_id || "")})
+                            </option>
+                        `).join("")}
+                    </select>
+
+                    <label>School Section</label>
+                    <select id="assignmentSection" required>
+                        <option value="">Choose Section</option>
+                        <option value="Nursery">Nursery</option>
+                        <option value="Primary">Primary</option>
+                        <option value="JSS">JSS</option>
+                        <option value="SSS">SSS</option>
+                    </select>
+
+                    <label>Class</label>
+                    <select id="assignmentClass" required disabled>
+                        <option value="">Choose Class</option>
+                    </select>
+
+                    <label>Subject</label>
+                    <select id="assignmentSubject" required disabled>
+                        <option value="">Choose Subject</option>
+                    </select>
+
+                    <label>Academic Session</label>
+                    <input
+                        type="text"
+                        id="assignmentSession"
+                        value="${escapeHTML(currentSession)}"
+                        readonly
+                    >
+
+                    <button type="submit" id="assignTeacherButton">
+                        Assign Subject
+                    </button>
+
+                    <p id="assignmentMessage"></p>
+
+                </form>
+            </div>
+
+            <div class="admin-card">
+                <h3>Teacher Assignments</h3>
+
+                <div id="teacherAssignmentList"></div>
+            </div>
+        `;
+
+        const sectionSelect =
+            document.getElementById("assignmentSection");
+
+        const classSelect =
+            document.getElementById("assignmentClass");
+
+        const subjectSelect =
+            document.getElementById("assignmentSubject");
+
+        sectionSelect.addEventListener("change", async function() {
+            classSelect.innerHTML =
+                '<option value="">Loading classes...</option>';
+
+            subjectSelect.innerHTML =
+                '<option value="">Choose Subject</option>';
+
+            subjectSelect.disabled = true;
+
+            if (!this.value) {
+                classSelect.disabled = true;
+                classSelect.innerHTML =
+                    '<option value="">Choose Class</option>';
+                return;
+            }
+
+            const { data, error } = await supabaseClient
+                .from("school_subjects")
+                .select("class_name")
+                .eq("school_section", this.value)
+                .eq("is_active", true);
+
+            if (error) {
+                classSelect.innerHTML =
+                    '<option value="">Unable to load classes</option>';
+                return;
+            }
+
+            const classes = [...new Set(
+                (data || []).map(item => item.class_name)
+            )].sort();
+
+            classSelect.innerHTML =
+                '<option value="">Choose Class</option>' +
+                classes.map(className => `
+                    <option value="${escapeHTML(className)}">
+                        ${escapeHTML(className)}
+                    </option>
+                `).join("");
+
+            classSelect.disabled = false;
+        });
+
+        classSelect.addEventListener("change", async function() {
+            subjectSelect.innerHTML =
+                '<option value="">Loading subjects...</option>';
+
+            if (!this.value) {
+                subjectSelect.disabled = true;
+                return;
+            }
+
+            const { data, error } = await supabaseClient
+                .from("school_subjects")
+                .select("id, subject_name")
+                .eq("school_section", sectionSelect.value)
+                .eq("class_name", this.value)
+                .eq("is_active", true)
+                .order("subject_name");
+
+            if (error) {
+                subjectSelect.innerHTML =
+                    '<option value="">Unable to load subjects</option>';
+                return;
+            }
+
+            subjectSelect.innerHTML =
+                '<option value="">Choose Subject</option>' +
+                (data || []).map(subject => `
+                    <option value="${subject.id}">
+                        ${escapeHTML(subject.subject_name)}
+                    </option>
+                `).join("");
+
+            subjectSelect.disabled = false;
+        });
+
+        document.getElementById("teacherAssignmentForm")
+            .addEventListener("submit", async function(event) {
+
+                event.preventDefault();
+
+                const button =
+                    document.getElementById("assignTeacherButton");
+
+                const message =
+                    document.getElementById("assignmentMessage");
+
+                const teacherId =
+                    document.getElementById("assignmentTeacher").value;
+
+                const subjectId = subjectSelect.value;
+
+                const session = currentSession;
+
+                button.disabled = true;
+                button.textContent = "Assigning...";
+
+                message.textContent = "";
+
+                try {
+                    const { data: existing, error: checkError } =
+                        await supabaseClient
+                            .from("teacher_class_assignments")
+                            .select("id")
+                            .eq("teacher_id", teacherId)
+                            .eq("subject_id", subjectId)
+                            .eq("academic_session", session)
+                            .eq("is_active", true);
+
+                    if (checkError) throw checkError;
+
+                    if (existing && existing.length > 0) {
+                        throw new Error(
+                            "This subject is already assigned to this teacher."
+                        );
+                    }
+
+                    const { error } = await supabaseClient
+                        .from("teacher_class_assignments")
+                        .insert({
+                            teacher_id: teacherId,
+                            subject_id: subjectId,
+                            academic_session: session,
+                            is_active: true
+                        });
+
+                    if (error) throw error;
+
+                    message.style.color = "green";
+                    message.textContent =
+                        "Subject successfully assigned!";
+
+                    this.reset();
+
+                    document.getElementById("assignmentSession").value =
+                        currentSession;
+
+                    classSelect.disabled = true;
+                    subjectSelect.disabled = true;
+
+                    classSelect.innerHTML =
+                        '<option value="">Choose Class</option>';
+
+                    subjectSelect.innerHTML =
+                        '<option value="">Choose Subject</option>';
+
+                    await loadTeacherAssignments();
+
+                } catch (error) {
+                    message.style.color = "red";
+                    message.textContent = error.message;
+
+                    button.disabled = false;
+                    button.textContent = "Assign Subject";
+                }
+            });
+
+        renderTeacherAssignmentList(assignments);
+
+    } catch (error) {
+        console.error("Teacher Assignment Error:", error);
+
+        area.innerHTML = `
+            <p style="color:red;">
+                Unable to load teacher assignments:
+                ${escapeHTML(error.message)}
+            </p>
+        `;
+    }
+}
+
+
+// =============================================
+// RENDER TEACHER ASSIGNMENT LIST
+// =============================================
+
+function renderTeacherAssignmentList(assignments) {
+    const list = document.getElementById("teacherAssignmentList");
+
+    if (!assignments || assignments.length === 0) {
+        list.innerHTML = "<p>No teacher assignments found.</p>";
+        return;
+    }
+
+    list.innerHTML = `
+        <div style="overflow-x:auto;">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Teacher</th>
+                        <th>Section</th>
+                        <th>Class</th>
+                        <th>Subject</th>
+                        <th>Session</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    ${assignments.map(item => {
+                        const teacher = item.teacher_profiles || {};
+                        const subject = item.school_subjects || {};
+
+                        return `
+                            <tr>
+                                <td>
+                                    ${escapeHTML(teacher.full_name || "Unknown")}
+                                    <br>
+                                    ${escapeHTML(teacher.staff_id || "")}
+                                </td>
+
+                                <td>${escapeHTML(subject.school_section || "")}</td>
+
+                                <td>${escapeHTML(subject.class_name || "")}</td>
+
+                                <td>${escapeHTML(subject.subject_name || "")}</td>
+
+                                <td>${escapeHTML(item.academic_session || "")}</td>
+
+                                <td>
+                                    ${item.is_active ? "Active" : "Inactive"}
+                                </td>
+
+                                <td>
+                                    ${item.is_active ? `
+                                        <button
+                                            type="button"
+                                            onclick="deactivateTeacherAssignment('${item.id}')">
+                                            Remove
+                                        </button>
+                                    ` : "Removed"}
+                                </td>
+                            </tr>
+                        `;
+                    }).join("")}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+
+// =============================================
+// DEACTIVATE TEACHER ASSIGNMENT
+// =============================================
+
+async function deactivateTeacherAssignment(id) {
+    if (!confirm("Are you sure you want to remove this assignment?")) {
+        return;
+    }
+
+    try {
+        const { error } = await supabaseClient
+            .from("teacher_class_assignments")
+            .update({ is_active: false })
+            .eq("id", id);
+
+        if (error) throw error;
+
+        alert("Teacher assignment removed successfully.");
+
+        await loadTeacherAssignments();
+
+    } catch (error) {
+        alert("Unable to remove assignment: " + error.message);
+    }
+}
+
 

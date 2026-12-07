@@ -3501,6 +3501,3 @@ async function loadTeacherAssignments() {
         `;
     }
 }
-
-
-

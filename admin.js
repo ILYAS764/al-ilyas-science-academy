@@ -3639,3 +3639,558 @@ async function deactivateTeacherAssignment(id) {
     }
 }
 
+
+// =============================================
+// ASSESSMENT SETTINGS
+// AL-ILYAS SCIENCE ACADEMY
+// =============================================
+
+async function loadAssessmentSettings() {
+    const area = document.getElementById("adminWorkArea");
+
+    area.innerHTML = "<p>Loading assessment settings...</p>";
+
+    try {
+        const [settingsResult, subjectsResult, assessmentsResult] =
+            await Promise.all([
+                supabaseClient
+                    .from("academic_settings")
+                    .select("academic_session, current_term")
+                    .eq("id", 1)
+                    .single(),
+
+                supabaseClient
+                    .from("school_subjects")
+                    .select("school_section, class_name")
+                    .eq("is_active", true),
+
+                supabaseClient
+                    .from("exam_assessments")
+                    .select("*")
+                    .order("created_at", { ascending: false })
+            ]);
+
+        if (settingsResult.error) throw settingsResult.error;
+        if (subjectsResult.error) throw subjectsResult.error;
+        if (assessmentsResult.error) throw assessmentsResult.error;
+
+        const currentSession =
+            settingsResult.data.academic_session;
+
+        const currentTerm =
+            settingsResult.data.current_term || "First Term";
+
+        const assessments = assessmentsResult.data || [];
+
+        const sections = [
+            "Nursery",
+            "Primary",
+            "JSS",
+            "SSS"
+        ];
+
+        const terms = [
+            "First Term",
+            "Second Term",
+            "Third Term"
+        ];
+
+        const sessions = [...new Set([
+            currentSession,
+            ...assessments.map(item => item.academic_session)
+        ].filter(Boolean))].sort().reverse();
+
+        const classes = {};
+
+        (subjectsResult.data || []).forEach(item => {
+            if (!classes[item.school_section]) {
+                classes[item.school_section] = [];
+            }
+
+            if (!classes[item.school_section].includes(item.class_name)) {
+                classes[item.school_section].push(item.class_name);
+            }
+        });
+
+        Object.keys(classes).forEach(section => {
+            classes[section].sort();
+        });
+
+        area.innerHTML = `
+            <div class="admin-card">
+
+                <h2>Assessment Settings</h2>
+
+                <p>
+                    Configure CA1, CA2 and Examination maximum scores
+                    for each class, term and academic session.
+                </p>
+
+                <form id="assessmentSettingsForm">
+
+                    <input
+                        type="hidden"
+                        id="assessmentRecordId"
+                    >
+
+                    <label>Academic Session</label>
+                    <select id="assessmentSession" required>
+                        ${sessions.map(session => `
+                            <option value="${escapeHTML(session)}"
+                                ${session === currentSession ? "selected" : ""}>
+                                ${escapeHTML(session)}
+                                ${session === currentSession ? "(Current)" : ""}
+                            </option>
+                        `).join("")}
+                    </select>
+
+                    <label>Term</label>
+                    <select id="assessmentTerm" required>
+                        ${terms.map(term => `
+                            <option value="${term}"
+                                ${term === currentTerm ? "selected" : ""}>
+                                ${term}
+                            </option>
+                        `).join("")}
+                    </select>
+
+                    <label>School Section</label>
+                    <select id="assessmentSection" required>
+                        <option value="">Choose Section</option>
+                        ${sections.map(section => `
+                            <option value="${section}">
+                                ${section}
+                            </option>
+                        `).join("")}
+                    </select>
+
+                    <label>Class</label>
+                    <select id="assessmentClass" required disabled>
+                        <option value="">Choose Class</option>
+                    </select>
+
+                    <hr>
+
+                    <h3>Maximum Assessment Scores</h3>
+
+                    <label>CA1 Maximum Score</label>
+                    <input
+                        type="number"
+                        id="assessmentCA1"
+                        value="10"
+                        min="0"
+                        step="0.01"
+                        required
+                    >
+
+                    <label>CA2 Maximum Score</label>
+                    <input
+                        type="number"
+                        id="assessmentCA2"
+                        value="10"
+                        min="0"
+                        step="0.01"
+                        required
+                    >
+
+                    <label>Examination Maximum Score</label>
+                    <input
+                        type="number"
+                        id="assessmentExam"
+                        value="80"
+                        min="0"
+                        step="0.01"
+                        required
+                    >
+
+                    <h3 id="assessmentTotal">
+                        Total Maximum Score: 100
+                    </h3>
+
+                    <button type="submit" id="saveAssessmentButton">
+                        Save Assessment Settings
+                    </button>
+
+                    <button
+                        type="button"
+                        id="cancelAssessmentEdit"
+                        style="display:none;"
+                    >
+                        Cancel Editing
+                    </button>
+
+                    <p id="assessmentMessage"></p>
+
+                </form>
+            </div>
+
+            <div class="admin-card">
+
+                <h3>Saved Assessment Settings</h3>
+
+                <div id="assessmentRecords">
+                    Loading saved settings...
+                </div>
+
+            </div>
+        `;
+
+        const sessionInput =
+            document.getElementById("assessmentSession");
+
+        const termInput =
+            document.getElementById("assessmentTerm");
+
+        const sectionInput =
+            document.getElementById("assessmentSection");
+
+        const classInput =
+            document.getElementById("assessmentClass");
+
+        const ca1Input =
+            document.getElementById("assessmentCA1");
+
+        const ca2Input =
+            document.getElementById("assessmentCA2");
+
+        const examInput =
+            document.getElementById("assessmentExam");
+
+        const totalDisplay =
+            document.getElementById("assessmentTotal");
+
+        const message =
+            document.getElementById("assessmentMessage");
+
+        // UPDATE TOTAL SCORE DISPLAY
+        function updateAssessmentTotal() {
+            const total =
+                Number(ca1Input.value || 0) +
+                Number(ca2Input.value || 0) +
+                Number(examInput.value || 0);
+
+            totalDisplay.textContent =
+                "Total Maximum Score: " + total;
+        }
+
+        ca1Input.addEventListener("input", updateAssessmentTotal);
+        ca2Input.addEventListener("input", updateAssessmentTotal);
+        examInput.addEventListener("input", updateAssessmentTotal);
+
+        // LOAD CLASSES WHEN SECTION CHANGES
+        sectionInput.addEventListener("change", function() {
+            const selectedSection = this.value;
+
+            classInput.innerHTML =
+                '<option value="">Choose Class</option>';
+
+            classInput.disabled = true;
+
+            if (!selectedSection || !classes[selectedSection]) {
+                return;
+            }
+
+            classInput.innerHTML +=
+                classes[selectedSection].map(className => `
+                    <option value="${escapeHTML(className)}">
+                        ${escapeHTML(className)}
+                    </option>
+                `).join("");
+
+            classInput.disabled = false;
+        });
+
+        // RESET FORM
+        function resetAssessmentForm() {
+            document.getElementById("assessmentRecordId").value = "";
+
+            sectionInput.value = "";
+
+            classInput.innerHTML =
+                '<option value="">Choose Class</option>';
+
+            classInput.disabled = true;
+
+            ca1Input.value = 10;
+            ca2Input.value = 10;
+            examInput.value = 80;
+
+            document.getElementById("saveAssessmentButton").textContent =
+                "Save Assessment Settings";
+
+            document.getElementById("cancelAssessmentEdit").style.display =
+                "none";
+
+            message.textContent = "";
+
+            updateAssessmentTotal();
+        }
+
+        document.getElementById("cancelAssessmentEdit")
+            .addEventListener("click", resetAssessmentForm);
+
+        // SAVE OR UPDATE ASSESSMENT SETTINGS
+        document.getElementById("assessmentSettingsForm")
+            .addEventListener("submit", async function(event) {
+
+                event.preventDefault();
+
+                const button =
+                    document.getElementById("saveAssessmentButton");
+
+                const recordId =
+                    document.getElementById("assessmentRecordId").value;
+
+                const session = sessionInput.value;
+                const term = termInput.value;
+                const section = sectionInput.value;
+                const className = classInput.value;
+
+                const ca1 = Number(ca1Input.value);
+                const ca2 = Number(ca2Input.value);
+                const exam = Number(examInput.value);
+
+                if (!session || !term || !section || !className) {
+                    message.style.color = "red";
+                    message.textContent =
+                        "Please select session, term, section and class.";
+                    return;
+                }
+
+                if (
+                    !Number.isFinite(ca1) ||
+                    !Number.isFinite(ca2) ||
+                    !Number.isFinite(exam) ||
+                    ca1 < 0 ||
+                    ca2 < 0 ||
+                    exam < 0
+                ) {
+                    message.style.color = "red";
+                    message.textContent =
+                        "Please enter valid maximum scores.";
+                    return;
+                }
+
+                const record = {
+                    academic_session: session,
+                    term: term,
+                    school_section: section,
+                    class_name: className,
+                    ca1_max: ca1,
+                    ca2_max: ca2,
+                    exam_max: exam,
+                    is_active: true
+                };
+
+                button.disabled = true;
+                button.textContent = "Saving Settings...";
+
+                message.textContent = "";
+
+                try {
+                    if (recordId) {
+                        // UPDATE EXISTING RECORD
+                        const { error } = await supabaseClient
+                            .from("exam_assessments")
+                            .update(record)
+                            .eq("id", recordId);
+
+                        if (error) throw error;
+
+                        alert("Assessment settings updated successfully.");
+
+                    } else {
+                        // CHECK EXISTING CLASS SETTINGS
+                        const { data: existing, error: checkError } =
+                            await supabaseClient
+                                .from("exam_assessments")
+                                .select("id")
+                                .eq("academic_session", session)
+                                .eq("term", term)
+                                .eq("school_section", section)
+                                .eq("class_name", className);
+
+                        if (checkError) throw checkError;
+
+                        if (existing && existing.length > 1) {
+                            throw new Error(
+                                "Multiple settings already exist for this class, session and term. Please contact support."
+                            );
+                        }
+
+                        if (existing && existing.length === 1) {
+                            const { error } = await supabaseClient
+                                .from("exam_assessments")
+                                .update(record)
+                                .eq("id", existing[0].id);
+
+                            if (error) throw error;
+
+                            alert("Existing assessment settings updated.");
+
+                        } else {
+                            const { error } = await supabaseClient
+                                .from("exam_assessments")
+                                .insert(record);
+
+                            if (error) throw error;
+
+                            alert("Assessment settings saved successfully.");
+                        }
+                    }
+
+                    await loadAssessmentSettings();
+
+                } catch (error) {
+                    console.error("Assessment Save Error:", error);
+
+                    message.style.color = "red";
+                    message.textContent =
+                        "Could not save settings: " + error.message;
+
+                    button.disabled = false;
+                    button.textContent = recordId
+                        ? "Update Assessment Settings"
+                        : "Save Assessment Settings";
+                }
+            });
+
+        // SESSION AND TERM FILTERS
+        sessionInput.addEventListener("change", renderAssessmentRecords);
+        termInput.addEventListener("change", renderAssessmentRecords);
+
+        // DISPLAY SAVED RECORDS
+        function renderAssessmentRecords() {
+            const container =
+                document.getElementById("assessmentRecords");
+
+            const selectedSession = sessionInput.value;
+            const selectedTerm = termInput.value;
+
+            const filtered = assessments.filter(item =>
+                item.academic_session === selectedSession &&
+                item.term === selectedTerm
+            );
+
+            container.innerHTML = "";
+
+            if (filtered.length === 0) {
+                container.innerHTML =
+                    "<p>No assessment settings found for this session and term.</p>";
+                return;
+            }
+
+            filtered.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "admin-record";
+
+                const details = document.createElement("p");
+
+                details.textContent =
+                    `${item.school_section} - ${item.class_name}\n` +
+                    `Session: ${item.academic_session}\n` +
+                    `Term: ${item.term}\n` +
+                    `CA1 Maximum: ${item.ca1_max}\n` +
+                    `CA2 Maximum: ${item.ca2_max}\n` +
+                    `Exam Maximum: ${item.exam_max}\n` +
+                    `Total: ${Number(item.ca1_max) + Number(item.ca2_max) + Number(item.exam_max)}\n` +
+                    `Status: ${item.is_active ? "Active" : "Inactive"}`;
+
+                details.style.whiteSpace = "pre-line";
+                card.appendChild(details);
+
+                const editButton = document.createElement("button");
+
+                editButton.type = "button";
+                editButton.textContent = "Edit Settings";
+                editButton.className = "admin-nav-button";
+
+                editButton.addEventListener("click", function() {
+                    document.getElementById("assessmentRecordId").value =
+                        item.id;
+
+                    sessionInput.value = item.academic_session;
+                    termInput.value = item.term;
+
+                    sectionInput.value = item.school_section;
+                    sectionInput.dispatchEvent(new Event("change"));
+
+                    classInput.value = item.class_name;
+
+                    ca1Input.value = item.ca1_max;
+                    ca2Input.value = item.ca2_max;
+                    examInput.value = item.exam_max;
+
+                    updateAssessmentTotal();
+
+                    document.getElementById("saveAssessmentButton").textContent =
+                        "Update Assessment Settings";
+
+                    document.getElementById("cancelAssessmentEdit").style.display =
+                        "inline-block";
+
+                    message.textContent =
+                        "Editing assessment settings for " +
+                        item.class_name;
+
+                    document.getElementById("assessmentSettingsForm")
+                        .scrollIntoView({ behavior: "smooth" });
+                });
+
+                card.appendChild(editButton);
+
+                const statusButton = document.createElement("button");
+
+                statusButton.type = "button";
+                statusButton.className = "admin-nav-button";
+
+                statusButton.textContent = item.is_active
+                    ? "Deactivate Assessment"
+                    : "Activate Assessment";
+
+                statusButton.addEventListener("click", async function() {
+                    const newStatus = !item.is_active;
+
+                    if (!confirm(
+                        `Are you sure you want to ${newStatus ? "activate" : "deactivate"} this assessment?`
+                    )) return;
+
+                    statusButton.disabled = true;
+
+                    try {
+                        const { error } = await supabaseClient
+                            .from("exam_assessments")
+                            .update({ is_active: newStatus })
+                            .eq("id", item.id);
+
+                        if (error) throw error;
+
+                        alert("Assessment status updated successfully.");
+
+                        await loadAssessmentSettings();
+
+                    } catch (error) {
+                        alert("Could not update status: " + error.message);
+                        statusButton.disabled = false;
+                    }
+                });
+
+                card.appendChild(statusButton);
+
+                container.appendChild(card);
+            });
+        }
+
+        renderAssessmentRecords();
+
+    } catch (error) {
+        console.error("Assessment Settings Error:", error);
+
+        area.innerHTML = `
+            <div class="admin-card">
+                <h3>Unable to Load Assessment Settings</h3>
+                <p>${escapeHTML(error.message)}</p>
+            </div>
+        `;
+    }
+}

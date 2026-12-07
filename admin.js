@@ -4200,3 +4200,688 @@ async function loadAssessmentSettings() {
     }
 }
 
+
+// =============================================
+// ADMIN RESULT MANAGEMENT
+// AL-ILYAS SCIENCE ACADEMY
+// =============================================
+
+async function loadResultManagement() {
+    const area = document.getElementById("adminWorkArea");
+
+    if (!area) return;
+
+    area.innerHTML = `
+        <div class="admin-card">
+            <p>Loading student results...</p>
+        </div>
+    `;
+
+    try {
+        // LOAD RESULTS WITH RELATED STUDENT, SUBJECT,
+        // ASSESSMENT AND TEACHER INFORMATION
+
+        const { data: results, error } = await supabaseClient
+            .from("student_results")
+            .select(`
+                id,
+                student_id,
+                subject_id,
+                assessment_id,
+                teacher_id,
+                ca1_score,
+                ca2_score,
+                exam_score,
+                total_score,
+                grade,
+                remark,
+                result_status,
+                admin_note,
+                approved_by,
+                approved_at,
+                published_at,
+                created_at,
+                students (
+                    full_name,
+                    student_id,
+                    school_section,
+                    class_name
+                ),
+                school_subjects (
+                    subject_name
+                ),
+                exam_assessments (
+                    academic_session,
+                    term,
+                    school_section,
+                    class_name,
+                    ca1_max,
+                    ca2_max,
+                    exam_max
+                ),
+                teacher_profiles (
+                    full_name,
+                    staff_id
+                )
+            `)
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        const allResults = results || [];
+
+        // HELPER: ESCAPE HTML
+        function escapeResultHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+        }
+
+        // HELPER: HANDLE EMBEDDED RECORDS
+        function getRelated(record) {
+            if (Array.isArray(record)) {
+                return record[0] || {};
+            }
+
+            return record || {};
+        }
+
+        // GET UNIQUE FILTER VALUES
+        function uniqueValues(values) {
+            return [...new Set(values.filter(Boolean))]
+                .sort((a, b) => String(a).localeCompare(String(b)));
+        }
+
+        const sessions = uniqueValues(
+            allResults.map(item =>
+                getRelated(item.exam_assessments).academic_session
+            )
+        );
+
+        const terms = uniqueValues(
+            allResults.map(item =>
+                getRelated(item.exam_assessments).term
+            )
+        );
+
+        const sections = uniqueValues(
+            allResults.map(item =>
+                getRelated(item.exam_assessments).school_section
+            )
+        );
+
+        const classes = uniqueValues(
+            allResults.map(item =>
+                getRelated(item.exam_assessments).class_name
+            )
+        );
+
+        const subjects = [];
+
+        allResults.forEach(item => {
+            const subject = getRelated(item.school_subjects);
+
+            if (
+                item.subject_id &&
+                subject.subject_name &&
+                !subjects.some(s => s.id === item.subject_id)
+            ) {
+                subjects.push({
+                    id: item.subject_id,
+                    name: subject.subject_name
+                });
+            }
+        });
+
+        subjects.sort((a, b) =>
+            a.name.localeCompare(b.name)
+        );
+
+        // BUILD FILTER OPTIONS
+        function buildOptions(values) {
+            return values.map(value => `
+                <option value="${escapeResultHTML(value)}">
+                    ${escapeResultHTML(value)}
+                </option>
+            `).join("");
+        }
+
+        area.innerHTML = `
+            <div class="admin-card">
+
+                <h2>Student Result Management</h2>
+
+                <p>
+                    Review, approve, reject and publish
+                    results submitted by teachers.
+                </p>
+
+                <div id="resultSummary"
+                    style="
+                        display:flex;
+                        flex-wrap:wrap;
+                        gap:12px;
+                        margin:15px 0;
+                    ">
+                </div>
+
+                <hr>
+
+                <h3>Filter Results</h3>
+
+                <div style="
+                    display:grid;
+                    grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+                    gap:12px;
+                    margin-bottom:20px;
+                ">
+
+                    <div>
+                        <label>Academic Session</label>
+                        <select id="resultSessionFilter">
+                            <option value="">All Sessions</option>
+                            ${buildOptions(sessions)}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Term</label>
+                        <select id="resultTermFilter">
+                            <option value="">All Terms</option>
+                            ${buildOptions(terms)}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>School Section</label>
+                        <select id="resultSectionFilter">
+                            <option value="">All Sections</option>
+                            ${buildOptions(sections)}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Class</label>
+                        <select id="resultClassFilter">
+                            <option value="">All Classes</option>
+                            ${buildOptions(classes)}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Subject</label>
+                        <select id="resultSubjectFilter">
+                            <option value="">All Subjects</option>
+                            ${subjects.map(subject => `
+                                <option value="${escapeResultHTML(subject.id)}">
+                                    ${escapeResultHTML(subject.name)}
+                                </option>
+                            `).join("")}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Result Status</label>
+                        <select id="resultStatusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="Submitted" selected>Submitted</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Rejected">Rejected</option>
+                            <option value="Published">Published</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <button
+                    type="button"
+                    id="refreshResultsButton"
+                    class="admin-nav-button">
+                    Refresh Results
+                </button>
+
+                <hr>
+
+                <h3>Student Results</h3>
+
+                <div id="resultTableContainer"
+                    style="overflow-x:auto;">
+                </div>
+
+            </div>
+        `;
+
+        // GET FILTER ELEMENTS
+        const sessionFilter =
+            document.getElementById("resultSessionFilter");
+
+        const termFilter =
+            document.getElementById("resultTermFilter");
+
+        const sectionFilter =
+            document.getElementById("resultSectionFilter");
+
+        const classFilter =
+            document.getElementById("resultClassFilter");
+
+        const subjectFilter =
+            document.getElementById("resultSubjectFilter");
+
+        const statusFilter =
+            document.getElementById("resultStatusFilter");
+
+        const tableContainer =
+            document.getElementById("resultTableContainer");
+
+        const summary =
+            document.getElementById("resultSummary");
+
+        // SUMMARY COUNTS
+        function renderSummary() {
+            const submitted = allResults.filter(
+                item => item.result_status === "Submitted"
+            ).length;
+
+            const approved = allResults.filter(
+                item => item.result_status === "Approved"
+            ).length;
+
+            const rejected = allResults.filter(
+                item => item.result_status === "Rejected"
+            ).length;
+
+            const published = allResults.filter(
+                item => item.result_status === "Published"
+            ).length;
+
+            const total = allResults.length;
+
+            summary.innerHTML = `
+                <div class="admin-record">
+                    <strong>Total Results</strong>
+                    <h2>${total}</h2>
+                </div>
+
+                <div class="admin-record">
+                    <strong>Submitted</strong>
+                    <h2>${submitted}</h2>
+                </div>
+
+                <div class="admin-record">
+                    <strong>Approved</strong>
+                    <h2>${approved}</h2>
+                </div>
+
+                <div class="admin-record">
+                    <strong>Rejected</strong>
+                    <h2>${rejected}</h2>
+                </div>
+
+                <div class="admin-record">
+                    <strong>Published</strong>
+                    <h2>${published}</h2>
+                </div>
+            `;
+        }
+
+        // FILTER AND DISPLAY RESULTS
+        function renderResults() {
+            const filtered = allResults.filter(item => {
+                const assessment =
+                    getRelated(item.exam_assessments);
+
+                return (
+                    (!sessionFilter.value ||
+                        assessment.academic_session === sessionFilter.value) &&
+
+                    (!termFilter.value ||
+                        assessment.term === termFilter.value) &&
+
+                    (!sectionFilter.value ||
+                        assessment.school_section === sectionFilter.value) &&
+
+                    (!classFilter.value ||
+                        assessment.class_name === classFilter.value) &&
+
+                    (!subjectFilter.value ||
+                        item.subject_id === subjectFilter.value) &&
+
+                    (!statusFilter.value ||
+                        item.result_status === statusFilter.value)
+                );
+            });
+
+            if (filtered.length === 0) {
+                tableContainer.innerHTML = `
+                    <p>
+                        No results found for the selected filters.
+                    </p>
+                `;
+                return;
+            }
+
+            tableContainer.innerHTML = `
+                <table style="
+                    width:100%;
+                    min-width:1200px;
+                    border-collapse:collapse;
+                ">
+
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Student ID</th>
+                            <th>Section</th>
+                            <th>Class</th>
+                            <th>Subject</th>
+                            <th>Teacher</th>
+                            <th>CA1</th>
+                            <th>CA2</th>
+                            <th>Exam</th>
+                            <th>Total</th>
+                            <th>Grade</th>
+                            <th>Remark</th>
+                            <th>Status</th>
+                            <th>Admin Note</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${filtered.map(item => {
+                            const student =
+                                getRelated(item.students);
+
+                            const subject =
+                                getRelated(item.school_subjects);
+
+                            const assessment =
+                                getRelated(item.exam_assessments);
+
+                            const teacher =
+                                getRelated(item.teacher_profiles);
+
+                            let actionButtons = "";
+
+                            if (item.result_status === "Submitted") {
+                                actionButtons = `
+                                    <button
+                                        type="button"
+                                        class="admin-nav-button"
+                                        data-result-action="approve"
+                                        data-result-id="${escapeResultHTML(item.id)}">
+                                        Approve
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="admin-nav-button"
+                                        data-result-action="reject"
+                                        data-result-id="${escapeResultHTML(item.id)}">
+                                        Reject
+                                    </button>
+                                `;
+                            }
+
+                            if (item.result_status === "Approved") {
+                                actionButtons = `
+                                    <button
+                                        type="button"
+                                        class="admin-nav-button"
+                                        data-result-action="publish"
+                                        data-result-id="${escapeResultHTML(item.id)}">
+                                        Publish
+                                    </button>
+                                `;
+                            }
+
+                            if (!actionButtons) {
+                                actionButtons = `
+                                    <span>No action available</span>
+                                `;
+                            }
+
+                            return `
+                                <tr style="border-bottom:1px solid #ddd;">
+
+                                    <td>
+                                        ${escapeResultHTML(student.full_name)}
+                                    </td>
+
+                                    <td>
+                                        ${escapeResultHTML(student.student_id)}
+                                    </td>
+
+                                    <td>
+                                        ${escapeResultHTML(assessment.school_section)}
+                                    </td>
+
+                                    <td>
+                                        ${escapeResultHTML(assessment.class_name)}
+                                    </td>
+
+                                    <td>
+                                        ${escapeResultHTML(subject.subject_name)}
+                                    </td>
+
+                                    <td>
+                                        ${escapeResultHTML(teacher.full_name || "N/A")}
+                                    </td>
+
+                                    <td>${escapeResultHTML(item.ca1_score)}</td>
+
+                                    <td>${escapeResultHTML(item.ca2_score)}</td>
+
+                                    <td>${escapeResultHTML(item.exam_score)}</td>
+
+                                    <td><strong>${escapeResultHTML(item.total_score)}</strong></td>
+
+                                    <td>${escapeResultHTML(item.grade)}</td>
+
+                                    <td>${escapeResultHTML(item.remark)}</td>
+
+                                    <td>
+                                        <strong>
+                                            ${escapeResultHTML(item.result_status)}
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        ${escapeResultHTML(item.admin_note || "-")}
+                                    </td>
+
+                                    <td>
+                                        <div style="
+                                            display:flex;
+                                            flex-direction:column;
+                                            gap:6px;
+                                        ">
+                                            ${actionButtons}
+                                        </div>
+                                    </td>
+
+                                </tr>
+                            `;
+                        }).join("")}
+                    </tbody>
+
+                </table>
+
+                <p style="margin-top:12px;">
+                    Showing ${filtered.length} of ${allResults.length} results.
+                </p>
+            `;
+
+            // CONNECT APPROVE, REJECT AND PUBLISH BUTTONS
+            tableContainer
+                .querySelectorAll("[data-result-action]")
+                .forEach(button => {
+
+                    button.addEventListener("click", async function() {
+                        const action = this.dataset.resultAction;
+                        const resultId = this.dataset.resultId;
+
+                        const selectedResult = allResults.find(
+                            item => item.id === resultId
+                        );
+
+                        if (!selectedResult) {
+                            alert("Result record not found.");
+                            return;
+                        }
+
+                        await handleResultAction(
+                            selectedResult,
+                            action,
+                            this
+                        );
+                    });
+                });
+        }
+
+        // HANDLE ADMIN ACTIONS
+        async function handleResultAction(result, action, button) {
+            let updateData = {};
+            let expectedStatus = result.result_status;
+
+            if (action === "approve") {
+                if (expectedStatus !== "Submitted") return;
+
+                if (!confirm(
+                    "Are you sure you want to approve this result?"
+                )) return;
+
+                updateData = {
+                    result_status: "Approved",
+                    approved_by: currentAdmin.id,
+                    approved_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                };
+            }
+
+            else if (action === "reject") {
+                if (expectedStatus !== "Submitted") return;
+
+                const note = prompt(
+                    "Enter the reason for rejecting this result:"
+                );
+
+                if (note === null) return;
+
+                if (!note.trim()) {
+                    alert("Admin Note is required when rejecting a result.");
+                    return;
+                }
+
+                if (!confirm(
+                    "Are you sure you want to reject this result?"
+                )) return;
+
+                updateData = {
+                    result_status: "Rejected",
+                    admin_note: note.trim(),
+                    updated_at: new Date().toISOString()
+                };
+            }
+
+            else if (action === "publish") {
+                if (expectedStatus !== "Approved") return;
+
+                if (!confirm(
+                    "Are you sure you want to publish this result? Parents and students will be able to view it."
+                )) return;
+
+                updateData = {
+                    result_status: "Published",
+                    published_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                };
+            }
+
+            else {
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = "Processing...";
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from("student_results")
+                    .update(updateData)
+                    .eq("id", result.id)
+                    .eq("result_status", expectedStatus)
+                    .select("id");
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    throw new Error(
+                        "This result may have already been updated. Refresh and try again."
+                    );
+                }
+
+                alert(
+                    action === "approve"
+                        ? "Result approved successfully."
+                        : action === "reject"
+                            ? "Result rejected successfully."
+                            : "Result published successfully."
+                );
+
+                await loadResultManagement();
+
+            } catch (error) {
+                console.error("Result Management Error:", error);
+
+                alert(
+                    "Could not update result: " + error.message
+                );
+
+                button.disabled = false;
+                button.textContent =
+                    action.charAt(0).toUpperCase() + action.slice(1);
+            }
+        }
+
+        // CONNECT FILTERS
+        [
+            sessionFilter,
+            termFilter,
+            sectionFilter,
+            classFilter,
+            subjectFilter,
+            statusFilter
+        ].forEach(filter => {
+            filter.addEventListener("change", renderResults);
+        });
+
+        // REFRESH BUTTON
+        document.getElementById("refreshResultsButton")
+            .addEventListener("click", loadResultManagement);
+
+        renderSummary();
+        renderResults();
+
+    } catch (error) {
+        console.error("Load Result Management Error:", error);
+
+        area.innerHTML = `
+            <div class="admin-card">
+                <h2>Unable to Load Student Results</h2>
+                <p>${String(error.message || error)}</p>
+                <button
+                    type="button"
+                    class="admin-nav-button"
+                    onclick="loadResultManagement()">
+                    Try Again
+                </button>
+            </div>
+        `;
+    }
+}
+

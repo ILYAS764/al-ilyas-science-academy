@@ -3194,94 +3194,66 @@ function escapeParentHTML(value) {
 
 
 // =============================================
+// GLOBAL HTML ESCAPE
+// =============================================
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+
+// =============================================
 // TEACHER CLASS & SUBJECT ASSIGNMENT
 // =============================================
 
 async function loadTeacherAssignments() {
     const area = document.getElementById("adminWorkArea");
 
-    area.innerHTML = `
-        <div class="admin-card">
-            <h3>Teacher Class & Subject Assignment</h3>
-            <p id="assignmentLoadingMessage">
-                Loading teacher information...
-            </p>
-        </div>
-    `;
+    area.innerHTML = "<p>Loading teacher assignments...</p>";
 
     try {
-        // 1. LOAD ACTIVE TEACHERS
-        const teachersResult = await supabaseClient
-            .from("teacher_profiles")
-            .select("id, full_name, staff_id")
-            .eq("employment_status", "Active")
-            .order("full_name");
+        const [teachersResult, settingsResult, assignmentsResult] =
+            await Promise.all([
+                supabaseClient
+                    .from("teacher_profiles")
+                    .select("id, full_name, staff_id")
+                    .eq("employment_status", "Active")
+                    .order("full_name"),
 
-        if (teachersResult.error) throw new Error(
-            "Teacher loading error: " + teachersResult.error.message
-        );
+                supabaseClient
+                    .from("academic_settings")
+                    .select("academic_session")
+                    .eq("id", 1)
+                    .single(),
+
+                supabaseClient
+                    .from("teacher_class_assignments")
+                    .select("*")
+                    .order("created_at", { ascending: false })
+            ]);
+
+        if (teachersResult.error) throw teachersResult.error;
+        if (settingsResult.error) throw settingsResult.error;
+        if (assignmentsResult.error) throw assignmentsResult.error;
 
         const teachers = teachersResult.data || [];
-
-        // 2. LOAD ACADEMIC SESSION
-        const settingsResult = await supabaseClient
-            .from("academic_settings")
-            .select("academic_session")
-            .eq("id", 1)
-            .single();
-
-        if (settingsResult.error) throw new Error(
-            "Academic settings error: " + settingsResult.error.message
-        );
-
+        const assignments = assignmentsResult.data || [];
         const currentSession = settingsResult.data.academic_session;
 
-        // 3. LOAD ASSIGNMENTS
-        const assignmentsResult = await supabaseClient
-            .from("teacher_class_assignments")
-            .select("*")
-            .order("created_at", { ascending: false });
+        const sessions = [...new Set([
+            currentSession,
+            ...assignments.map(item => item.academic_session)
+        ].filter(Boolean))].sort().reverse();
 
-        if (assignmentsResult.error) throw new Error(
-            "Assignments loading error: " + assignmentsResult.error.message
-        );
-
-        const assignments = assignmentsResult.data || [];
-
-        // 4. LOAD TEACHER AND SUBJECT DETAILS
-        const [allTeachersResult, subjectsResult] = await Promise.all([
-            supabaseClient
-                .from("teacher_profiles")
-                .select("id, full_name, staff_id"),
-
-            supabaseClient
-                .from("school_subjects")
-                .select("id, school_section, class_name, subject_name")
-        ]);
-
-        if (allTeachersResult.error) throw allTeachersResult.error;
-        if (subjectsResult.error) throw subjectsResult.error;
-
-        const teacherMap = {};
-        (allTeachersResult.data || []).forEach(teacher => {
-            teacherMap[teacher.id] = teacher;
-        });
-
-        const subjectMap = {};
-        (subjectsResult.data || []).forEach(subject => {
-            subjectMap[subject.id] = subject;
-        });
-
-        const formattedAssignments = assignments.map(item => ({
-            ...item,
-            teacher_profiles: teacherMap[item.teacher_id] || {},
-            school_subjects: subjectMap[item.subject_id] || {}
-        }));
-
-        // 5. DISPLAY PAGE
         area.innerHTML = `
             <div class="admin-card">
-                <h3>Assign Class and Subject to Teacher</h3>
+                <h3>Teacher Class & Subject Assignment</h3>
 
                 <form id="teacherAssignmentForm">
 
@@ -3318,7 +3290,6 @@ async function loadTeacherAssignments() {
                     <label>Academic Session</label>
                     <input
                         type="text"
-                        id="assignmentSession"
                         value="${escapeHTML(currentSession)}"
                         readonly
                     >
@@ -3333,13 +3304,32 @@ async function loadTeacherAssignments() {
 
             <div class="admin-card">
                 <h3>Teacher Assignments</h3>
-                <div id="teacherAssignmentList"></div>
+
+                <label>View Academic Session</label>
+                <select id="assignmentSessionFilter">
+                    ${sessions.map(session => `
+                        <option value="${escapeHTML(session)}"
+                            ${session === currentSession ? "selected" : ""}>
+                            ${escapeHTML(session)}
+                            ${session === currentSession ? "(Current)" : ""}
+                        </option>
+                    `).join("")}
+                </select>
+
+                <div id="teacherAssignmentList">
+                    Loading assignments...
+                </div>
             </div>
         `;
 
-        const sectionSelect = document.getElementById("assignmentSection");
-        const classSelect = document.getElementById("assignmentClass");
-        const subjectSelect = document.getElementById("assignmentSubject");
+        const sectionSelect =
+            document.getElementById("assignmentSection");
+
+        const classSelect =
+            document.getElementById("assignmentClass");
+
+        const subjectSelect =
+            document.getElementById("assignmentSubject");
 
         // LOAD CLASSES
         sectionSelect.addEventListener("change", async function() {
@@ -3382,15 +3372,16 @@ async function loadTeacherAssignments() {
                 classSelect.disabled = false;
 
             } catch (error) {
+                console.error("Class loading error:", error);
                 classSelect.innerHTML =
                     '<option value="">Error loading classes</option>';
-                console.error(error);
             }
         });
 
         // LOAD SUBJECTS
         classSelect.addEventListener("change", async function() {
             subjectSelect.disabled = true;
+
             subjectSelect.innerHTML =
                 '<option value="">Loading subjects...</option>';
 
@@ -3422,20 +3413,23 @@ async function loadTeacherAssignments() {
                 subjectSelect.disabled = false;
 
             } catch (error) {
+                console.error("Subject loading error:", error);
                 subjectSelect.innerHTML =
                     '<option value="">Error loading subjects</option>';
-                console.error(error);
             }
         });
 
-        // SAVE ASSIGNMENT
+        // ASSIGN SUBJECT
         document.getElementById("teacherAssignmentForm")
             .addEventListener("submit", async function(event) {
 
                 event.preventDefault();
 
-                const button = document.getElementById("assignTeacherButton");
-                const message = document.getElementById("assignmentMessage");
+                const button =
+                    document.getElementById("assignTeacherButton");
+
+                const message =
+                    document.getElementById("assignmentMessage");
 
                 const teacherId =
                     document.getElementById("assignmentTeacher").value;
@@ -3460,7 +3454,7 @@ async function loadTeacherAssignments() {
 
                     if (existing && existing.length > 0) {
                         throw new Error(
-                            "This subject is already assigned to this teacher."
+                            "This teacher already has this subject assignment for this session."
                         );
                     }
 
@@ -3475,11 +3469,13 @@ async function loadTeacherAssignments() {
 
                     if (error) throw error;
 
-                    alert("Subject successfully assigned!");
+                    alert("Teacher assignment saved successfully.");
 
                     await loadTeacherAssignments();
 
                 } catch (error) {
+                    console.error("Assignment error:", error);
+
                     message.style.color = "red";
                     message.textContent = error.message;
 
@@ -3488,16 +3484,158 @@ async function loadTeacherAssignments() {
                 }
             });
 
-        renderTeacherAssignmentList(formattedAssignments);
+        // SESSION FILTER
+        document.getElementById("assignmentSessionFilter")
+            .addEventListener("change", function() {
+                renderTeacherAssignmentList(
+                    assignments,
+                    this.value
+                );
+            });
+
+        renderTeacherAssignmentList(assignments, currentSession);
 
     } catch (error) {
         console.error("Teacher Assignment Error:", error);
 
         area.innerHTML = `
             <div class="admin-card">
-                <h3 style="color:red;">Unable to Load Teacher Assignments</h3>
+                <h3>Unable to Load Teacher Assignments</h3>
                 <p>${escapeHTML(error.message)}</p>
             </div>
         `;
     }
 }
+
+
+// =============================================
+// RENDER TEACHER ASSIGNMENT LIST
+// =============================================
+
+async function renderTeacherAssignmentList(assignments, session) {
+    const container =
+        document.getElementById("teacherAssignmentList");
+
+    if (!container) return;
+
+    const sessionAssignments = assignments.filter(
+        item => item.academic_session === session
+    );
+
+    if (sessionAssignments.length === 0) {
+        container.innerHTML =
+            "<p>No teacher assignments found for this academic session.</p>";
+        return;
+    }
+
+    container.innerHTML = "<p>Loading assignment details...</p>";
+
+    try {
+        const teacherIds = [...new Set(
+            sessionAssignments.map(item => item.teacher_id)
+        )];
+
+        const subjectIds = [...new Set(
+            sessionAssignments.map(item => item.subject_id)
+        )];
+
+        const [teachersResult, subjectsResult] = await Promise.all([
+            supabaseClient
+                .from("teacher_profiles")
+                .select("id, full_name, staff_id")
+                .in("id", teacherIds),
+
+            supabaseClient
+                .from("school_subjects")
+                .select("id, school_section, class_name, subject_name")
+                .in("id", subjectIds)
+        ]);
+
+        if (teachersResult.error) throw teachersResult.error;
+        if (subjectsResult.error) throw subjectsResult.error;
+
+        const teacherMap = {};
+        (teachersResult.data || []).forEach(teacher => {
+            teacherMap[teacher.id] = teacher;
+        });
+
+        const subjectMap = {};
+        (subjectsResult.data || []).forEach(subject => {
+            subjectMap[subject.id] = subject;
+        });
+
+        container.innerHTML = "";
+
+        sessionAssignments.forEach((assignment, index) => {
+            const teacher = teacherMap[assignment.teacher_id] || {};
+            const subject = subjectMap[assignment.subject_id] || {};
+
+            const card = document.createElement("div");
+            card.className = "admin-record";
+
+            const details = document.createElement("p");
+
+            details.textContent =
+                `${index + 1}. ${teacher.full_name || "Teacher not found"}\n` +
+                `Staff ID: ${teacher.staff_id || "Not recorded"}\n` +
+                `Section: ${subject.school_section || "Not recorded"}\n` +
+                `Class: ${subject.class_name || "Not recorded"}\n` +
+                `Subject: ${subject.subject_name || "Not recorded"}\n` +
+                `Academic Session: ${assignment.academic_session}\n` +
+                `Status: ${assignment.is_active ? "Active" : "Inactive"}`;
+
+            details.style.whiteSpace = "pre-line";
+            card.appendChild(details);
+
+            if (assignment.is_active) {
+                const button = document.createElement("button");
+
+                button.type = "button";
+                button.className = "admin-nav-button";
+                button.textContent = "Deactivate Assignment";
+
+                button.addEventListener("click", async function() {
+                    await deactivateTeacherAssignment(assignment.id);
+                });
+
+                card.appendChild(button);
+            }
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Assignment display error:", error);
+        container.textContent =
+            "Could not load assignment details: " + error.message;
+    }
+}
+
+
+// =============================================
+// DEACTIVATE TEACHER ASSIGNMENT
+// =============================================
+
+async function deactivateTeacherAssignment(id) {
+    if (!confirm(
+        "Are you sure you want to deactivate this teacher assignment?"
+    )) return;
+
+    try {
+        const { error } = await supabaseClient
+            .from("teacher_class_assignments")
+            .update({ is_active: false })
+            .eq("id", id);
+
+        if (error) throw error;
+
+        alert("Assignment deactivated successfully.");
+
+        await loadTeacherAssignments();
+
+    } catch (error) {
+        console.error("Deactivate assignment error:", error);
+        alert("Could not deactivate assignment: " + error.message);
+    }
+}
+

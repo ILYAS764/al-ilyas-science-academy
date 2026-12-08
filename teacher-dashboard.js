@@ -167,9 +167,14 @@ document.addEventListener("DOMContentLoaded", async function () {
                 target.classList.add("active");
             }
 
-            if (page === "submittedResults") {
-                await loadSubmittedResults();
-            }
+          if (page === "submittedResults") {
+    await loadSubmittedResults();
+}
+
+if (page === "enterResults") {
+    renderResultAssignmentPicker();
+}
+            
 
             window.scrollTo({
                 top: 0,
@@ -444,6 +449,76 @@ document.addEventListener("DOMContentLoaded", async function () {
         }).join("");
     }
 
+// ======================================
+// SHOW ASSIGNMENTS IN ENTER RESULTS PAGE
+// ======================================
+
+function renderResultAssignmentPicker() {
+
+    if (!resultsContainer) return;
+
+    if (!activeAssignments.length) {
+
+        resultsContainer.innerHTML = `
+            <p class="section-placeholder">
+                No active classes or subjects have been assigned to you.
+                Please contact the school administrator.
+            </p>
+        `;
+
+        return;
+    }
+
+    const availableAssignments = activeAssignments.filter(function(item) {
+        return academicSettings &&
+            item.academic_session === academicSettings.academic_session;
+    });
+
+    if (!availableAssignments.length) {
+
+        resultsContainer.innerHTML = `
+            <p class="section-placeholder">
+                No active assignment is available for the current academic session.
+            </p>
+        `;
+
+        return;
+    }
+
+    resultsContainer.innerHTML = `
+        <div class="content-panel">
+            <h3>Select Class and Subject</h3>
+            <p>Select an assignment below to enter student results.</p>
+
+            ${availableAssignments.map(function(item) {
+
+                const subject = item.school_subjects;
+
+                return `
+                    <div class="result-card" style="margin-top:15px;padding:18px;">
+
+                        <h4>${escapeHTML(subject.subject_name)}</h4>
+
+                        <p>Section: ${escapeHTML(subject.school_section)}</p>
+
+                        <p>Class: ${escapeHTML(subject.class_name)}</p>
+
+                        <button
+                            type="button"
+                            class="result-button result-primary"
+                            data-open-assignment="${escapeHTML(item.id)}">
+                            Enter Results
+                        </button>
+
+                    </div>
+                `;
+
+            }).join("")}
+
+        </div>
+    `;
+}
+    
     // ======================================
     // RENDER MY CLASSES
     // ======================================

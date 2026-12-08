@@ -14,8 +14,11 @@ document.addEventListener("DOMContentLoaded", async function () {
     const teacherEmail = document.getElementById("teacherEmail");
     const teacherStatus = document.getElementById("teacherStatus");
 
-    const assignmentsContainer = document.getElementById("teacherAssignments");
-    const resultsContainer = document.getElementById("teacherResults");
+    const assignmentsContainer =
+        document.getElementById("teacherAssignments");
+
+    const resultsContainer =
+        document.getElementById("teacherResults");
 
     let currentTeacher = null;
     let academicSettings = null;
@@ -30,6 +33,8 @@ document.addEventListener("DOMContentLoaded", async function () {
     // ======================================
 
     function showMessage(text, color = "#123b63") {
+        if (!message) return;
+
         message.textContent = text;
         message.style.color = color;
     }
@@ -48,11 +53,25 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     function calculateGrade(total) {
 
-        if (total >= 70) return { grade: "A", remark: "Excellent" };
-        if (total >= 60) return { grade: "B", remark: "Very Good" };
-        if (total >= 50) return { grade: "C", remark: "Good" };
-        if (total >= 45) return { grade: "D", remark: "Fair" };
-        if (total >= 40) return { grade: "E", remark: "Pass" };
+        if (total >= 70) {
+            return { grade: "A", remark: "Excellent" };
+        }
+
+        if (total >= 60) {
+            return { grade: "B", remark: "Very Good" };
+        }
+
+        if (total >= 50) {
+            return { grade: "C", remark: "Good" };
+        }
+
+        if (total >= 45) {
+            return { grade: "D", remark: "Fair" };
+        }
+
+        if (total >= 40) {
+            return { grade: "E", remark: "Pass" };
+        }
 
         return { grade: "F", remark: "Fail" };
     }
@@ -62,9 +81,11 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (document.getElementById("teacherResultStyles")) return;
 
         const style = document.createElement("style");
+
         style.id = "teacherResultStyles";
 
         style.textContent = `
+
             .result-control {
                 width: 100%;
                 padding: 10px;
@@ -72,6 +93,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 border-radius: 6px;
                 margin-top: 6px;
                 font-size: 14px;
+                box-sizing: border-box;
             }
 
             .result-button {
@@ -134,9 +156,55 @@ document.addEventListener("DOMContentLoaded", async function () {
                 margin-top: 10px;
             }
 
+            .admin-rejection-note {
+                background: #fff7ed;
+                border-left: 4px solid #d97706;
+                padding: 12px;
+                margin: 12px 0;
+                border-radius: 5px;
+                color: #92400e;
+            }
+
+            .result-locked-message {
+                background: #ecfdf5;
+                color: #166534;
+                padding: 12px;
+                border-radius: 6px;
+                margin-top: 12px;
+            }
+
+            .result-table-wrapper {
+                width: 100%;
+                overflow-x: auto;
+            }
+
+            .result-table {
+                width: 100%;
+                min-width: 420px;
+                border-collapse: collapse;
+                margin: 15px 0;
+                text-align: center;
+            }
+
+            .result-table th,
+            .result-table td {
+                padding: 12px;
+                border: 1px solid #ddd;
+            }
+
+            .result-table th {
+                background: #123b63;
+                color: white;
+            }
+
             @media(max-width:600px) {
+
                 .result-score-grid {
                     grid-template-columns: 1fr;
+                }
+
+                .result-card {
+                    padding: 12px;
                 }
             }
         `;
@@ -162,7 +230,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     // ======================================
-    // CHECK LOGIN SESSION
+    // CHECK LOGIN AND LOAD DASHBOARD
     // ======================================
 
     async function loadTeacherDashboard() {
@@ -178,8 +246,6 @@ document.addEventListener("DOMContentLoaded", async function () {
                 window.location.replace("teacher-login.html");
                 return;
             }
-
-            // LOAD TEACHER PROFILE
 
             const { data: teacher, error: teacherError } =
                 await supabaseClient
@@ -198,28 +264,40 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (teacherError) throw teacherError;
 
             if (!teacher || teacher.employment_status !== "Active") {
+
                 await supabaseClient.auth.signOut();
+
                 window.location.replace("teacher-login.html");
+
                 return;
             }
 
             currentTeacher = teacher;
 
-            // DISPLAY TEACHER INFORMATION
+            teacherName.textContent =
+                teacher.full_name || "Teacher";
 
-            teacherName.textContent = teacher.full_name || "Teacher";
-            teacherStaffId.textContent = teacher.staff_id || "Not Assigned";
-            teacherEmail.textContent = teacher.email || user.email || "";
-            teacherStatus.textContent = teacher.employment_status;
+            teacherStaffId.textContent =
+                teacher.staff_id || "Not Assigned";
+
+            teacherEmail.textContent =
+                teacher.email || user.email || "";
+
+            teacherStatus.textContent =
+                teacher.employment_status;
 
             addResultStyles();
 
-            // LOAD CURRENT SESSION AND TERM
-
             try {
+
                 await loadAcademicSettings();
+
             } catch (settingsError) {
-                console.error("Academic Settings Error:", settingsError);
+
+                console.error(
+                    "Academic Settings Error:",
+                    settingsError
+                );
 
                 resultsContainer.innerHTML = `
                     <div class="empty-message">
@@ -228,8 +306,6 @@ document.addEventListener("DOMContentLoaded", async function () {
                     </div>
                 `;
             }
-
-            // LOAD ASSIGNMENTS
 
             await loadTeacherAssignments();
 
@@ -250,7 +326,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     // ======================================
-    // LOAD ASSIGNED CLASSES AND SUBJECTS
+    // LOAD TEACHER ASSIGNMENTS
     // ======================================
 
     async function loadTeacherAssignments() {
@@ -278,7 +354,9 @@ document.addEventListener("DOMContentLoaded", async function () {
                 `)
                 .eq("teacher_id", currentTeacher.id)
                 .eq("is_active", true)
-                .order("academic_session", { ascending: false });
+                .order("academic_session", {
+                    ascending: false
+                });
 
         if (error) throw error;
 
@@ -295,8 +373,10 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         activeAssignments = assignments.filter(function (item) {
+
             return item.school_subjects &&
-                   item.school_subjects.is_active === true;
+                item.school_subjects.is_active === true;
+
         });
 
         if (activeAssignments.length === 0) {
@@ -310,79 +390,87 @@ document.addEventListener("DOMContentLoaded", async function () {
             return;
         }
 
-        assignmentsContainer.innerHTML = activeAssignments.map(function (item) {
+        assignmentsContainer.innerHTML =
+            activeAssignments.map(function (item) {
 
-            const subject = item.school_subjects;
+                const subject = item.school_subjects;
 
-            const canEnterResults =
-                academicSettings &&
-                item.academic_session === academicSettings.academic_session;
+                const canEnterResults =
+                    academicSettings &&
+                    item.academic_session ===
+                    academicSettings.academic_session;
 
-            return `
-                <div class="result-card">
+                return `
+                    <div class="result-card">
 
-                    <h4 style="color:#123b63;margin-top:0;">
-                        ${escapeHTML(subject.subject_name)}
-                    </h4>
+                        <h4 style="color:#123b63;margin-top:0;">
+                            ${escapeHTML(subject.subject_name)}
+                        </h4>
 
-                    <p>
-                        <strong>Section:</strong>
-                        ${escapeHTML(subject.school_section)}
-                    </p>
+                        <p>
+                            <strong>Section:</strong>
+                            ${escapeHTML(subject.school_section)}
+                        </p>
 
-                    <p>
-                        <strong>Class:</strong>
-                        ${escapeHTML(subject.class_name)}
-                    </p>
+                        <p>
+                            <strong>Class:</strong>
+                            ${escapeHTML(subject.class_name)}
+                        </p>
 
-                    <p>
-                        <strong>Academic Session:</strong>
-                        ${escapeHTML(item.academic_session)}
-                    </p>
+                        <p>
+                            <strong>Academic Session:</strong>
+                            ${escapeHTML(item.academic_session)}
+                        </p>
 
-                    ${
-                        canEnterResults
-                        ? `
-                            <button
-                                type="button"
-                                class="result-button result-primary"
-                                data-open-assignment="${escapeHTML(item.id)}">
-                                Open Result Entry
-                            </button>
-                        `
-                        : `
-                            <p style="color:#777;">
-                                Result entry is unavailable for this session.
-                            </p>
-                        `
-                    }
+                        ${
+                            canEnterResults
+                            ? `
+                                <button
+                                    type="button"
+                                    class="result-button result-primary"
+                                    data-open-assignment="${escapeHTML(item.id)}">
+                                    Open Result Entry
+                                </button>
+                            `
+                            : `
+                                <p style="color:#777;">
+                                    Result entry is unavailable for this session.
+                                </p>
+                            `
+                        }
 
-                </div>
-            `;
+                    </div>
+                `;
 
-        }).join("");
+            }).join("");
     }
 
     // ======================================
-    // OPEN RESULT ENTRY
+    // OPEN ASSIGNMENT
     // ======================================
 
-    assignmentsContainer.addEventListener("click", async function (event) {
+    assignmentsContainer.addEventListener(
+        "click",
+        async function (event) {
 
-        const button = event.target.closest("[data-open-assignment]");
+            const button =
+                event.target.closest("[data-open-assignment]");
 
-        if (!button) return;
+            if (!button) return;
 
-        const assignmentId = button.dataset.openAssignment;
+            const assignmentId =
+                button.dataset.openAssignment;
 
-        selectedAssignment = activeAssignments.find(function (item) {
-            return item.id === assignmentId;
-        });
+            selectedAssignment =
+                activeAssignments.find(function (item) {
+                    return item.id === assignmentId;
+                });
 
-        if (!selectedAssignment || !academicSettings) return;
+            if (!selectedAssignment || !academicSettings) return;
 
-        await loadAvailableAssessments();
-    });
+            await loadAvailableAssessments();
+        }
+    );
 
     // ======================================
     // LOAD AVAILABLE ASSESSMENTS
@@ -390,7 +478,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     async function loadAvailableAssessments() {
 
-        const subject = selectedAssignment.school_subjects;
+        const subject =
+            selectedAssignment.school_subjects;
 
         resultsContainer.innerHTML = `
             <div class="empty-message">
@@ -414,12 +503,26 @@ document.addEventListener("DOMContentLoaded", async function () {
                         exam_max,
                         is_active
                     `)
-                    .eq("academic_session", academicSettings.academic_session)
-                    .eq("term", academicSettings.current_term)
-                    .eq("school_section", subject.school_section)
-                    .eq("class_name", subject.class_name)
+                    .eq(
+                        "academic_session",
+                        academicSettings.academic_session
+                    )
+                    .eq(
+                        "term",
+                        academicSettings.current_term
+                    )
+                    .eq(
+                        "school_section",
+                        subject.school_section
+                    )
+                    .eq(
+                        "class_name",
+                        subject.class_name
+                    )
                     .eq("is_active", true)
-                    .order("created_at", { ascending: false });
+                    .order("created_at", {
+                        ascending: false
+                    });
 
             if (error) throw error;
 
@@ -429,7 +532,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                     <div class="empty-message">
                         No active assessment was found for
                         ${escapeHTML(subject.class_name)}
-                        in ${escapeHTML(academicSettings.current_term)}.
+                        in
+                        ${escapeHTML(academicSettings.current_term)}.
                         Please contact the administrator.
                     </div>
                 `;
@@ -438,6 +542,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
 
             resultsContainer.innerHTML = `
+
                 <div class="result-card">
 
                     <h3 style="color:#123b63;">
@@ -468,17 +573,23 @@ document.addEventListener("DOMContentLoaded", async function () {
                         Select Assessment
                     </label>
 
-                    <select id="teacherAssessmentSelect"
+                    <select
+                        id="teacherAssessmentSelect"
                         class="result-control">
 
                         ${assessments.map(function (assessment) {
 
                             return `
                                 <option value="${escapeHTML(assessment.id)}">
+
                                     ${escapeHTML(assessment.term)}
+
                                     — CA1: ${escapeHTML(assessment.ca1_max)}
+
                                     / CA2: ${escapeHTML(assessment.ca2_max)}
+
                                     / Exam: ${escapeHTML(assessment.exam_max)}
+
                                 </option>
                             `;
 
@@ -490,7 +601,9 @@ document.addEventListener("DOMContentLoaded", async function () {
                         type="button"
                         id="loadAssessmentStudents"
                         class="result-button result-primary">
+
                         Load Students
+
                     </button>
 
                 </div>
@@ -498,15 +611,19 @@ document.addEventListener("DOMContentLoaded", async function () {
                 <div id="teacherStudentResultList"></div>
             `;
 
-            document.getElementById("loadAssessmentStudents")
+            document
+                .getElementById("loadAssessmentStudents")
                 .addEventListener("click", async function () {
 
                     const assessmentId =
-                        document.getElementById("teacherAssessmentSelect").value;
+                        document.getElementById(
+                            "teacherAssessmentSelect"
+                        ).value;
 
-                    const assessment = assessments.find(function (item) {
-                        return item.id === assessmentId;
-                    });
+                    const assessment =
+                        assessments.find(function (item) {
+                            return item.id === assessmentId;
+                        });
 
                     if (!assessment) return;
 
@@ -517,7 +634,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         } catch (error) {
 
-            console.error("Assessment Loading Error:", error);
+            console.error(
+                "Assessment Loading Error:",
+                error
+            );
 
             resultsContainer.innerHTML = `
                 <div class="empty-message">
@@ -529,17 +649,20 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     // ======================================
-    // LOAD STUDENTS FOR SELECTED ASSESSMENT
+    // LOAD STUDENTS AND EXISTING RESULTS
     // ======================================
 
     async function loadStudentsForAssessment() {
 
         const studentList =
-            document.getElementById("teacherStudentResultList");
+            document.getElementById(
+                "teacherStudentResultList"
+            );
 
         if (!studentList) return;
 
-        const subject = selectedAssignment.school_subjects;
+        const subject =
+            selectedAssignment.school_subjects;
 
         studentList.innerHTML = `
             <div class="empty-message">
@@ -560,9 +683,17 @@ document.addEventListener("DOMContentLoaded", async function () {
                         class_name
                     `)
                     .eq("admission_status", "Approved")
-                    .eq("school_section", subject.school_section)
-                    .eq("class_name", subject.class_name)
-                    .order("full_name", { ascending: true });
+                    .eq(
+                        "school_section",
+                        subject.school_section
+                    )
+                    .eq(
+                        "class_name",
+                        subject.class_name
+                    )
+                    .order("full_name", {
+                        ascending: true
+                    });
 
             if (error) throw error;
 
@@ -586,6 +717,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                     .select(`
                         id,
                         student_id,
+                        subject_id,
+                        assessment_id,
                         ca1_score,
                         ca2_score,
                         exam_score,
@@ -596,10 +729,21 @@ document.addEventListener("DOMContentLoaded", async function () {
                         admin_note,
                         created_at
                     `)
-                    .eq("assessment_id", selectedAssessment.id)
-                    .eq("subject_id", subject.id)
-                    .eq("teacher_id", currentTeacher.id)
-                    .order("created_at", { ascending: false });
+                    .eq(
+                        "assessment_id",
+                        selectedAssessment.id
+                    )
+                    .eq(
+                        "subject_id",
+                        subject.id
+                    )
+                    .eq(
+                        "teacher_id",
+                        currentTeacher.id
+                    )
+                    .order("created_at", {
+                        ascending: false
+                    });
 
             if (resultError) throw resultError;
 
@@ -608,16 +752,20 @@ document.addEventListener("DOMContentLoaded", async function () {
             (results || []).forEach(function (result) {
 
                 if (!existingResults[result.student_id]) {
-                    existingResults[result.student_id] = result;
-                }
 
+                    existingResults[result.student_id] =
+                        result;
+                }
             });
 
             renderStudentResults();
 
         } catch (error) {
 
-            console.error("Student Result Loading Error:", error);
+            console.error(
+                "Student Result Loading Error:",
+                error
+            );
 
             studentList.innerHTML = `
                 <div class="empty-message">
@@ -629,95 +777,114 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     // ======================================
-    // DISPLAY STUDENT RESULT FORM
+    // DISPLAY STUDENT RESULTS
     // ======================================
 
     function renderStudentResults() {
 
         const studentList =
-            document.getElementById("teacherStudentResultList");
+            document.getElementById(
+                "teacherStudentResultList"
+            );
 
         if (!studentList) return;
 
         const assessment = selectedAssessment;
+        const subject = selectedAssignment.school_subjects;
+
+        const maximumTotal =
+            Number(assessment.ca1_max) +
+            Number(assessment.ca2_max) +
+            Number(assessment.exam_max);
 
         studentList.innerHTML = `
+
             <h3 style="color:#123b63;margin-top:25px;">
-                Students — ${escapeHTML(selectedAssignment.school_subjects.class_name)}
+                Students — ${escapeHTML(subject.class_name)}
             </h3>
 
-         <table style="
-    width:100%;
-    border-collapse:collapse;
-    margin:15px 0;
-    text-align:center;
-">
-    <thead>
-        <tr style="background:#123b63;color:white;">
-            <th style="padding:12px;">SUBJECT</th>
-            <th style="padding:12px;">CA1</th>
-            <th style="padding:12px;">CA2</th>
-            <th style="padding:12px;">EXAM</th>
-        </tr>
-    </thead>
+            <div class="result-table-wrapper">
 
-    <tbody>
-        <tr>
-            <td style="padding:12px;border:1px solid #ddd;">
-                <strong>
-                    ${escapeHTML(selectedAssignment.school_subjects.subject_name)}
-                </strong>
-            </td>
+                <table class="result-table">
 
-            <td style="padding:12px;border:1px solid #ddd;">
-                ${Number(assessment.ca1_max)}
-            </td>
+                    <thead>
+                        <tr>
+                            <th>SUBJECT</th>
+                            <th>CA1</th>
+                            <th>CA2</th>
+                            <th>EXAM</th>
+                        </tr>
+                    </thead>
 
-            <td style="padding:12px;border:1px solid #ddd;">
-                ${Number(assessment.ca2_max)}
-            </td>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <strong>
+                                    ${escapeHTML(subject.subject_name)}
+                                </strong>
+                            </td>
 
-            <td style="padding:12px;border:1px solid #ddd;">
-                ${Number(assessment.exam_max)}
-            </td>
-        </tr>
-    </tbody>
-</table>
+                            <td>${Number(assessment.ca1_max)}</td>
 
-<p>
-    <strong>Total Maximum Score:</strong>
-    ${Number(assessment.ca1_max) +
-      Number(assessment.ca2_max) +
-      Number(assessment.exam_max)}
-</p>
+                            <td>${Number(assessment.ca2_max)}</td>
+
+                            <td>${Number(assessment.exam_max)}</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p>
+                <strong>Total Maximum Score:</strong>
+                ${maximumTotal}
+            </p>
+
             ${currentStudents.map(function (student, index) {
 
-                const result = existingResults[student.id];
+                const result =
+                    existingResults[student.id];
 
-                const ca1 = result ? result.ca1_score : 0;
-                const ca2 = result ? result.ca2_score : 0;
-                const exam = result ? result.exam_score : 0;
+                const ca1 =
+                    result ? result.ca1_score : 0;
+
+                const ca2 =
+                    result ? result.ca2_score : 0;
+
+                const exam =
+                    result ? result.exam_score : 0;
 
                 const total =
-                    Number(ca1) + Number(ca2) + Number(exam);
+                    Number(ca1) +
+                    Number(ca2) +
+                    Number(exam);
 
-                const gradeInfo = calculateGrade(total);
+                const gradeInfo =
+                    calculateGrade(total);
 
-                const status = result
+                const status =
+                    result
                     ? result.result_status
                     : "Not Saved";
 
-                const locked = result &&
-                    !["Draft", "Rejected"].includes(result.result_status);
+                const locked =
+                    result &&
+                    !["Draft", "Rejected"].includes(
+                        result.result_status
+                    );
 
                 return `
-                    <div class="result-card"
+
+                    <div
+                        class="result-card"
                         data-student-row="${escapeHTML(student.id)}"
                         data-result-id="${escapeHTML(result?.id || "")}"
                         data-result-status="${escapeHTML(status)}">
 
                         <h4 style="color:#123b63;">
-                            ${index + 1}. ${escapeHTML(student.full_name)}
+                            ${index + 1}.
+                            ${escapeHTML(student.full_name)}
                         </h4>
 
                         <p>
@@ -725,10 +892,29 @@ document.addEventListener("DOMContentLoaded", async function () {
                             ${escapeHTML(student.student_id)}
                         </p>
 
+                        ${
+                            result?.result_status === "Rejected" &&
+                            result?.admin_note
+                            ? `
+                                <div class="admin-rejection-note"
+                                    data-admin-note>
+
+                                    <strong>Admin Rejection Note:</strong>
+
+                                    <p style="margin-bottom:0;">
+                                        ${escapeHTML(result.admin_note)}
+                                    </p>
+
+                                </div>
+                            `
+                            : ""
+                        }
+
                         <div class="result-score-grid">
 
                             <label>
-                                CA1 (Max ${escapeHTML(assessment.ca1_max)})
+                                CA1
+                                (Max ${Number(assessment.ca1_max)})
 
                                 <input
                                     type="number"
@@ -743,7 +929,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                             </label>
 
                             <label>
-                                CA2 (Max ${escapeHTML(assessment.ca2_max)})
+                                CA2
+                                (Max ${Number(assessment.ca2_max)})
 
                                 <input
                                     type="number"
@@ -758,7 +945,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                             </label>
 
                             <label>
-                                Exam (Max ${escapeHTML(assessment.exam_max)})
+                                EXAM
+                                (Max ${Number(assessment.exam_max)})
 
                                 <input
                                     type="number"
@@ -795,81 +983,85 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                         <p class="result-status">
                             Status:
-                            <span data-status>${escapeHTML(status)}</span>
+                            <span data-status>
+                                ${escapeHTML(status)}
+                            </span>
                         </p>
-
-                        ${
-                            result?.admin_note
-                            ? `
-                                <p style="color:#b45309;">
-                                    <strong>Admin Note:</strong>
-                                    ${escapeHTML(result.admin_note)}
-                                </p>
-                            `
-                            : ""
-                        }
 
                         ${
                             locked
                             ? `
-                                <p style="color:#198754;">
-                                    This result has been submitted or approved
-                                    and cannot be edited here.
-                                </p>
+                                <div class="result-locked-message">
+                                    This result has been submitted or approved.
+                                    It cannot be edited unless the administrator
+                                    rejects it.
+                                </div>
                             `
                             : `
                                 <button
                                     type="button"
                                     class="result-button result-primary"
                                     data-save-result="Draft">
+
                                     Save Draft
+
                                 </button>
 
                                 <button
                                     type="button"
                                     class="result-button result-success"
                                     data-save-result="Submitted">
+
                                     Submit to Admin
+
                                 </button>
                             `
                         }
 
                     </div>
+
                 `;
 
             }).join("")}
-        `;
 
-        attachResultFormEvents();
+        `;
     }
 
     // ======================================
-    // AUTO CALCULATE TOTAL, GRADE AND REMARK
+    // AUTO CALCULATE SCORES
+    // SINGLE EVENT LISTENER
     // ======================================
 
-    function attachResultFormEvents() {
+    resultsContainer.addEventListener(
+        "input",
+        function (event) {
 
-        const studentList =
-            document.getElementById("teacherStudentResultList");
-
-        if (!studentList) return;
-
-        studentList.addEventListener("input", function (event) {
-
-            const input = event.target.closest("[data-score]");
+            const input =
+                event.target.closest("[data-score]");
 
             if (!input) return;
 
-            const row = input.closest("[data-student-row]");
+            const row =
+                input.closest("[data-student-row]");
 
             if (!row) return;
 
-            const ca1 = Number(row.querySelector('[data-score="ca1"]').value);
-            const ca2 = Number(row.querySelector('[data-score="ca2"]').value);
-            const exam = Number(row.querySelector('[data-score="exam"]').value);
+            const ca1 = Number(
+                row.querySelector('[data-score="ca1"]').value
+            );
+
+            const ca2 = Number(
+                row.querySelector('[data-score="ca2"]').value
+            );
+
+            const exam = Number(
+                row.querySelector('[data-score="exam"]').value
+            );
 
             const total = ca1 + ca2 + exam;
-            const gradeInfo = calculateGrade(total);
+
+            const gradeInfo =
+                calculateGrade(total);
 
             row.querySelector("[data-total]").textContent =
                 Number(total.toFixed(2));
@@ -879,44 +1071,78 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             row.querySelector("[data-remark]").textContent =
                 gradeInfo.remark;
-        });
+        }
+    );
 
-        studentList.addEventListener("click", async function (event) {
+    // ======================================
+    // RESULT BUTTON EVENT LISTENER
+    // SINGLE EVENT LISTENER
+    // ======================================
 
-            const button = event.target.closest("[data-save-result]");
+    resultsContainer.addEventListener(
+        "click",
+        async function (event) {
+
+            const button =
+                event.target.closest("[data-save-result]");
 
             if (!button) return;
 
-            const row = button.closest("[data-student-row]");
+            const row =
+                button.closest("[data-student-row]");
 
             if (!row) return;
 
-            const status = button.dataset.saveResult;
+            const status =
+                button.dataset.saveResult;
 
-            await saveStudentResult(row, status, button);
-        });
-    }
+            await saveStudentResult(
+                row,
+                status,
+                button
+            );
+        }
+    );
 
     // ======================================
     // SAVE OR SUBMIT STUDENT RESULT
     // ======================================
 
-    async function saveStudentResult(row, status, button) {
+    async function saveStudentResult(
+        row,
+        status,
+        button
+    ) {
 
-        const studentId = row.dataset.studentRow;
-        const existingId = row.dataset.resultId;
-        const existingStatus = row.dataset.resultStatus;
+        const studentId =
+            row.dataset.studentRow;
 
-        if (existingId &&
-            !["Draft", "Rejected"].includes(existingStatus)) {
+        const existingId =
+            row.dataset.resultId;
 
-            alert("This result can no longer be edited.");
+        const existingStatus =
+            row.dataset.resultStatus;
+
+        if (
+            existingId &&
+            !["Draft", "Rejected"].includes(existingStatus)
+        ) {
+
+            alert(
+                "This result can no longer be edited."
+            );
+
             return;
         }
 
-        const ca1Input = row.querySelector('[data-score="ca1"]');
-        const ca2Input = row.querySelector('[data-score="ca2"]');
-        const examInput = row.querySelector('[data-score="exam"]');
+        const ca1Input =
+            row.querySelector('[data-score="ca1"]');
+
+        const ca2Input =
+            row.querySelector('[data-score="ca2"]');
+
+        const examInput =
+            row.querySelector('[data-score="exam"]');
 
         const ca1 = Number(ca1Input.value);
         const ca2 = Number(ca2Input.value);
@@ -924,7 +1150,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         const assessment = selectedAssessment;
 
-        // VALIDATE SCORES
+        // VALIDATE EMPTY VALUES
 
         if (
             ca1Input.value.trim() === "" ||
@@ -934,41 +1160,82 @@ document.addEventListener("DOMContentLoaded", async function () {
             !Number.isFinite(ca2) ||
             !Number.isFinite(exam)
         ) {
-            alert("Please enter valid scores for all assessment fields.");
+
+            alert(
+                "Please enter valid scores for all assessment fields."
+            );
+
             return;
         }
 
+        // VALIDATE MAXIMUM SCORES
+
         if (
-            ca1 < 0 || ca1 > Number(assessment.ca1_max) ||
-            ca2 < 0 || ca2 > Number(assessment.ca2_max) ||
-            exam < 0 || exam > Number(assessment.exam_max)
+            ca1 < 0 ||
+            ca1 > Number(assessment.ca1_max) ||
+
+            ca2 < 0 ||
+            ca2 > Number(assessment.ca2_max) ||
+
+            exam < 0 ||
+            exam > Number(assessment.exam_max)
         ) {
+
             alert(
                 "One or more scores exceed the maximum allowed marks."
             );
+
             return;
         }
 
-        const total = Number((ca1 + ca2 + exam).toFixed(2));
-        const gradeInfo = calculateGrade(total);
+        const total =
+            Number((ca1 + ca2 + exam).toFixed(2));
 
-      const payload = {
-    student_id: studentId,
-    subject_id: selectedAssignment.school_subjects.id,
-    assessment_id: assessment.id,
-    teacher_id: currentTeacher.id,
-    ca1_score: ca1,
-    ca2_score: ca2,
-    exam_score: exam,
-    grade: gradeInfo.grade,
-    remark: gradeInfo.remark,
-    result_status: status
-};
+        const gradeInfo =
+            calculateGrade(total);
 
-        const originalText = button.textContent;
+        // total_score IS GENERATED BY THE DATABASE.
+        // DO NOT INCLUDE total_score IN THIS PAYLOAD.
+
+        const payload = {
+
+            student_id: studentId,
+
+            subject_id:
+                selectedAssignment.school_subjects.id,
+
+            assessment_id:
+                assessment.id,
+
+            teacher_id:
+                currentTeacher.id,
+
+            ca1_score: ca1,
+
+            ca2_score: ca2,
+
+            exam_score: exam,
+
+            grade: gradeInfo.grade,
+
+            remark: gradeInfo.remark,
+
+            result_status: status
+        };
+
+        const originalText =
+            button.textContent;
 
         button.disabled = true;
         button.textContent = "Saving...";
+
+        // Prevent a second save while this one is running.
+
+        row.querySelectorAll(
+            "[data-save-result]"
+        ).forEach(function (item) {
+            item.disabled = true;
+        });
 
         try {
 
@@ -977,23 +1244,25 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             if (existingId) {
 
-                const response = await supabaseClient
-                    .from("student_results")
-                    .update(payload)
-                    .eq("id", existingId)
-                    .select()
-                    .single();
+                const response =
+                    await supabaseClient
+                        .from("student_results")
+                        .update(payload)
+                        .eq("id", existingId)
+                        .select()
+                        .single();
 
                 savedResult = response.data;
                 error = response.error;
 
             } else {
 
-                const response = await supabaseClient
-                    .from("student_results")
-                    .insert(payload)
-                    .select()
-                    .single();
+                const response =
+                    await supabaseClient
+                        .from("student_results")
+                        .insert(payload)
+                        .select()
+                        .single();
 
                 savedResult = response.data;
                 error = response.error;
@@ -1002,53 +1271,111 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (error) throw error;
 
             if (!savedResult) {
-                throw new Error("The database did not return the saved result.");
+
+                throw new Error(
+                    "The database did not return the saved result."
+                );
             }
 
             // UPDATE LOCAL RESULT RECORD
 
-            existingResults[studentId] = savedResult;
+            existingResults[studentId] =
+                savedResult;
 
-            row.dataset.resultId = savedResult.id;
-            row.dataset.resultStatus = savedResult.result_status;
+            row.dataset.resultId =
+                savedResult.id;
+
+            row.dataset.resultStatus =
+                savedResult.result_status;
 
             row.querySelector("[data-status]").textContent =
                 savedResult.result_status;
 
+            // Hide the old rejection note after teacher
+            // saves a draft or submits the corrected result.
+
+            const oldNote =
+                row.querySelector("[data-admin-note]");
+
+            if (oldNote) {
+                oldNote.remove();
+            }
+
             if (status === "Submitted") {
 
-                row.querySelectorAll("[data-score]").forEach(function (input) {
+                row.querySelectorAll(
+                    "[data-score]"
+                ).forEach(function (input) {
+
                     input.disabled = true;
+
                 });
 
-                row.querySelectorAll("[data-save-result]").forEach(function (item) {
+                row.querySelectorAll(
+                    "[data-save-result]"
+                ).forEach(function (item) {
+
                     item.remove();
+
                 });
 
-                const notice = document.createElement("p");
-                notice.style.color = "#198754";
+                const notice =
+                    document.createElement("div");
+
+                notice.className =
+                    "result-locked-message";
+
                 notice.textContent =
-                    "Result submitted successfully to the administrator.";
+                    "Result submitted successfully to the administrator. " +
+                    "You cannot edit it unless the administrator rejects it.";
 
                 row.appendChild(notice);
 
+                alert(
+                    "Result submitted successfully to the administrator."
+                );
+
             } else {
 
-                alert("Result saved successfully as Draft.");
-                button.disabled = false;
-                button.textContent = originalText;
+                // DRAFT: KEEP THE RESULT EDITABLE.
+
+                row.querySelectorAll(
+                    "[data-save-result]"
+                ).forEach(function (item) {
+
+                    item.disabled = false;
+
+                });
+
+                button.textContent =
+                    "Save Draft";
+
+                alert(
+                    "Result saved successfully as Draft."
+                );
             }
 
         } catch (error) {
 
-            console.error("Save Student Result Error:", error);
+            console.error(
+                "Save Student Result Error:",
+                error
+            );
 
             alert(
                 "Unable to save result: " + error.message
             );
 
-            button.disabled = false;
-            button.textContent = originalText;
+            row.querySelectorAll(
+                "[data-save-result]"
+            ).forEach(function (item) {
+
+                item.disabled = false;
+
+            });
+
+            button.textContent =
+                originalText;
         }
     }
 
@@ -1056,32 +1383,52 @@ document.addEventListener("DOMContentLoaded", async function () {
     // TEACHER LOGOUT
     // ======================================
 
-    logoutButton.addEventListener("click", async function () {
+    logoutButton.addEventListener(
+        "click",
+        async function () {
 
-        const confirmLogout = confirm(
-            "Are you sure you want to logout?"
-        );
+            const confirmLogout =
+                confirm("Are you sure you want to logout?");
 
-        if (!confirmLogout) return;
+            if (!confirmLogout) return;
 
-        logoutButton.disabled = true;
-        logoutButton.textContent = "Logging out...";
+            logoutButton.disabled = true;
+            logoutButton.textContent = "Logging out...";
 
-        const { error } = await supabaseClient.auth.signOut();
+            const { error } =
+                await supabaseClient.auth.signOut();
 
-        if (error) {
-            alert("Unable to logout: " + error.message);
-            logoutButton.disabled = false;
-            logoutButton.textContent = "Logout";
-            return;
+            if (error) {
+
+                alert(
+                    "Unable to logout: " + error.message
+                );
+
+                logoutButton.disabled = false;
+                logoutButton.textContent = "Logout";
+
+                return;
+            }
+
+            window.location.replace(
+                "teacher-login.html"
+            );
         }
-
-        window.location.replace("teacher-login.html");
-    });
+    );
 
     // ======================================
     // START DASHBOARD
     // ======================================
+
+    if (typeof supabaseClient === "undefined") {
+
+        showMessage(
+            "Supabase Client is not loaded. Please contact the administrator.",
+            "red"
+        );
+
+        return;
+    }
 
     await loadTeacherDashboard();
 

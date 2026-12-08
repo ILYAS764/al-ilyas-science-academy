@@ -2392,10 +2392,79 @@ Admin Note: ${payment.admin_note || "None"}`;
 
                             if (error) throw error;
 
-                            alert("Payment verified successfully.");
+                            
+alert("Payment verified successfully. Checking student eligibility...");
 
-                            await loadStudentPayments();
+// Reload payment data and check balances
+const { data: latestPayments, error: latestPaymentError } =
+    await supabaseClient
+        .from("student_payments")
+        .select("*")
+        .eq("registration_id", student.id);
 
+if (latestPaymentError) throw latestPaymentError;
+
+const latestVerifiedAdmission = latestPayments
+    .filter(p =>
+        p.payment_status === "Verified" &&
+        p.payment_purpose === "Admission Fee"
+    )
+    .reduce((sum, p) => sum + Number(p.amount), 0);
+
+const latestVerifiedSchool = latestPayments
+    .filter(p =>
+        p.payment_status === "Verified" &&
+        p.payment_purpose === "School Fees"
+    )
+    .reduce((sum, p) => sum + Number(p.amount), 0);
+
+const latestAdmissionBalance = Math.max(
+    0,
+    Number(admission.form_fee || 0) - latestVerifiedAdmission
+);
+
+const latestSchoolBalance = Math.max(
+    0,
+    Number(admission.school_fee || 0) - latestVerifiedSchool
+);
+
+// Check registration completion and full payment
+if (
+    student.registration_status === "Completed" &&
+    latestAdmissionBalance <= 0 &&
+    latestSchoolBalance <= 0
+) {
+    const { data: idData, error: idError } =
+        await supabaseClient.functions.invoke(
+            "issue-student-id",
+            {
+                body: {
+                    registration_id: student.id
+                }
+            }
+        );
+
+    if (idError) throw idError;
+
+    if (!idData || !idData.success) {
+        throw new Error(
+            idData?.error || "Automatic Student ID generation failed."
+        );
+    }
+
+    alert(
+        "Payment verified successfully!\nStudent ID generated: " +
+        idData.student_id
+    );
+} else {
+    alert(
+        "Payment verified successfully. Student ID will be generated automatically when registration and all fees are completed."
+    );
+}
+
+await loadStudentPayments();
+
+                            
                         } catch (error) {
                             alert("Verification failed: " + error.message);
                             verifyButton.disabled = false;

@@ -110,29 +110,14 @@ document.addEventListener("DOMContentLoaded", async function () {
         `).join("");
 
         
-        // ======================================
-        // PARENT CHILDREN ATTENDANCE HISTORY
-        // ======================================
-
-        // CREATE ATTENDANCE SECTION
-        studentsBox.insertAdjacentHTML("afterend", `
-            <section class="dashboard-section" style="
-                background:white;
-                padding:20px;
-                border-radius:10px;
-                margin-top:20px;
-                box-shadow:0 2px 10px rgba(0,0,0,0.05);
-            ">
-                <h3 style="color:#087b55;">
-                    Children Attendance History
-                </h3>
-                <div id="parentAttendance"></div>
-            </section>
-        `);
-
+             // GET EXISTING ATTENDANCE SECTION
         const attendanceBox = document.getElementById(
             "parentAttendance"
         );
+
+        if (!attendanceBox) {
+            throw new Error("Parent attendance section was not found.");
+        }
 
         // LOAD ATTENDANCE RECORDS
         const { data: attendanceData, error: attendanceError } =

@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const classesContainer = document.getElementById("teacherClassesList");
     const subjectsContainer = document.getElementById("teacherSubjectsList");
     const submittedContainer = document.getElementById("teacherSubmittedResults");
+    const attendanceContainer = document.getElementById("teacherAttendance");
 
     let currentTeacher = null;
     let academicSettings = null;

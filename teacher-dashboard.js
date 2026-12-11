@@ -176,7 +176,10 @@ if (page === "enterResults") {
     renderResultAssignmentPicker();
 }
             
-
+if (page === "attendance") {
+    await loadTeacherAttendancePage();
+}
+            
             window.scrollTo({
                 top: 0,
                 behavior: "smooth"
@@ -1551,6 +1554,422 @@ function renderResultAssignmentPicker() {
         }
     }
 
+    // ======================================
+// TEACHER ATTENDANCE PAGE
+// ======================================
+
+async function loadTeacherAttendancePage() {
+
+    if (!attendanceContainer) return;
+
+    if (!academicSettings) {
+        attendanceContainer.innerHTML = `
+            <p class="section-placeholder">
+                Academic settings are not available.
+            </p>
+        `;
+        return;
+    }
+
+    const currentAssignments = activeAssignments.filter(function(item) {
+        return item.academic_session === academicSettings.academic_session;
+    });
+
+    const classes = new Map();
+
+    currentAssignments.forEach(function(item) {
+
+        const subject = item.school_subjects;
+
+        if (!subject) return;
+
+        const key = subject.school_section + "|" + subject.class_name;
+
+        if (!classes.has(key)) {
+            classes.set(key, {
+                school_section: subject.school_section,
+                class_name: subject.class_name
+            });
+        }
+    });
+
+    const availableClasses = Array.from(classes.values());
+
+    if (!availableClasses.length) {
+        attendanceContainer.innerHTML = `
+            <p class="section-placeholder">
+                No active classes are assigned to you for the current academic session.
+            </p>
+        `;
+        return;
+    }
+
+    const today = new Date();
+    const localDate = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+
+    attendanceContainer.innerHTML = `
+
+        <div class="content-panel">
+
+            <h3 style="color:#123b63;">
+                Daily Student Attendance
+            </h3>
+
+            <p>
+                Academic Session:
+                <strong>${escapeHTML(academicSettings.academic_session)}</strong>
+            </p>
+
+            <p>
+                Current Term:
+                <strong>${escapeHTML(academicSettings.current_term)}</strong>
+            </p>
+
+            <div style="margin-top:20px;">
+
+                <label for="attendanceClass">
+                    Select Class
+                </label>
+
+                <select
+                    id="attendanceClass"
+                    class="result-control"
+                    style="width:100%;">
+
+                    <option value="">Select Class</option>
+
+                    ${availableClasses.map(function(item) {
+
+                        const value =
+                            item.school_section + "|" + item.class_name;
+
+                        return `
+                            <option value="${escapeHTML(value)}">
+                                ${escapeHTML(item.school_section)} -
+                                ${escapeHTML(item.class_name)}
+                            </option>
+                        `;
+
+                    }).join("")}
+
+                </select>
+
+                <label for="attendanceDate" style="display:block;margin-top:15px;">
+                    Attendance Date
+                </label>
+
+                <input
+                    type="date"
+                    id="attendanceDate"
+                    class="result-control"
+                    value="${localDate}"
+                    style="width:100%;">
+
+                <button
+                    type="button"
+                    id="loadAttendanceStudents"
+                    class="result-button result-primary"
+                    style="margin-top:15px;width:100%;">
+
+                    Load Students
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div id="attendanceStudentsList"></div>
+
+    `;
+
+}
+
+    // ======================================
+// LOAD STUDENTS FOR ATTENDANCE
+// ======================================
+
+attendanceContainer.addEventListener("click", async function(event) {
+
+    if (event.target.id !== "loadAttendanceStudents") return;
+
+    const classValue = document.getElementById("attendanceClass").value;
+    const attendanceDate = document.getElementById("attendanceDate").value;
+    const studentList = document.getElementById("attendanceStudentsList");
+
+    if (!classValue || !attendanceDate) {
+        alert("Please select a class and attendance date.");
+        return;
+    }
+
+    const [section, className] = classValue.split("|");
+
+    studentList.innerHTML = `
+        <p class="section-placeholder">Loading students...</p>
+    `;
+
+    try {
+
+        const { data: students, error } = await supabaseClient
+            .from("students")
+            .select("id, student_id, full_name")
+            .eq("admission_status", "Approved")
+            .eq("school_section", section)
+            .eq("class_name", className)
+            .order("full_name", { ascending: true });
+
+        if (error) throw error;
+
+        if (!students || students.length === 0) {
+            studentList.innerHTML = `
+                <p class="section-placeholder">
+                    No approved students were found in this class.
+                </p>
+            `;
+            return;
+        }
+
+        const { data: records, error: attendanceError } =
+            await supabaseClient
+                .from("student_attendance")
+                .select("student_id, attendance_status, remarks")
+                .eq("school_section", section)
+                .eq("class_name", className)
+                .eq("attendance_date", attendanceDate)
+                .eq("academic_session", academicSettings.academic_session)
+                .eq("term", academicSettings.current_term)
+                .eq("teacher_id", currentTeacher.id);
+
+        if (attendanceError) throw attendanceError;
+
+        const existingAttendance = {};
+
+        (records || []).forEach(function(record) {
+            existingAttendance[record.student_id] = record;
+        });
+
+        studentList.innerHTML = `
+            <div class="content-panel">
+
+                <h3>${escapeHTML(section)} - ${escapeHTML(className)}</h3>
+
+                <p>
+                    Attendance Date: ${escapeHTML(attendanceDate)}
+                </p>
+
+                <p>
+                    Students Found: ${students.length}
+                </p>
+
+                <div class="result-table-wrapper">
+                    <table class="result-table" style="min-width:750px;">
+                        <thead>
+                            <tr>
+                                <th>STUDENT</th>
+                                <th>STUDENT ID</th>
+                                <th>ATTENDANCE STATUS</th>
+                                <th>REMARKS</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            ${students.map(function(student, index) {
+
+                                const record = existingAttendance[student.id];
+
+                                return `
+                                    <tr data-attendance-student="${escapeHTML(student.id)}">
+
+                                        <td>
+                                            ${index + 1}. ${escapeHTML(student.full_name)}
+                                        </td>
+
+                                        <td>
+                                            ${escapeHTML(student.student_id || "N/A")}
+                                        </td>
+
+                                        <td>
+                                            <select
+                                                class="result-control"
+                                                data-attendance-status>
+
+                                                <option value="">Select Status</option>
+
+                                                <option value="Present"
+                                                    ${record?.attendance_status === "Present" ? "selected" : ""}>
+                                                    Present
+                                                </option>
+
+                                                <option value="Absent"
+                                                    ${record?.attendance_status === "Absent" ? "selected" : ""}>
+                                                    Absent
+                                                </option>
+
+                                                <option value="Late"
+                                                    ${record?.attendance_status === "Late" ? "selected" : ""}>
+                                                    Late
+                                                </option>
+
+                                            </select>
+                                        </td>
+
+                                        <td>
+                                            <input
+                                                type="text"
+                                                class="result-control"
+                                                data-attendance-remarks
+                                                value="${escapeHTML(record?.remarks || "")}"
+                                                placeholder="Optional remarks">
+                                        </td>
+
+                                    </tr>
+                                `;
+
+                            }).join("")}
+                                        </tbody>
+            </table>
+        </div>
+
+        <button
+            type="button"
+            id="saveTeacherAttendance"
+            class="result-button result-primary"
+            style="margin-top:20px;width:100%;">
+            Save Attendance
+        </button>
+
+    </div>
+`;
+
+    } catch (error) {
+
+        console.error("Attendance Student Loading Error:", error);
+
+        studentList.innerHTML = `
+            <p class="section-placeholder">
+                Unable to load students: ${escapeHTML(error.message)}
+            </p>
+        `;
+    }
+
+});
+
+// ======================================
+// SAVE TEACHER ATTENDANCE
+// ======================================
+
+attendanceContainer.addEventListener("click", async function(event) {
+
+    if (event.target.id !== "saveTeacherAttendance") return;
+
+    const button = event.target;
+
+    const classValue = document.getElementById("attendanceClass").value;
+    const attendanceDate = document.getElementById("attendanceDate").value;
+
+    if (!classValue || !attendanceDate) {
+        alert("Please select a class and attendance date.");
+        return;
+    }
+
+    const [section, className] = classValue.split("|");
+
+    const rows = document.querySelectorAll(
+        "#attendanceStudentsList [data-attendance-student]"
+    );
+
+    if (!rows.length) {
+        alert("No students found to save.");
+        return;
+    }
+
+    const payload = [];
+
+    for (const row of rows) {
+
+        const studentId = row.dataset.attendanceStudent;
+
+        const status = row.querySelector(
+            "[data-attendance-status]"
+        ).value;
+
+        const remarks = row.querySelector(
+            "[data-attendance-remarks]"
+        ).value.trim();
+
+        if (!["Present", "Absent", "Late"].includes(status)) {
+            alert("Please select attendance status for every student.");
+            return;
+        }
+
+        payload.push({
+            student_id: studentId,
+            school_section: section,
+            class_name: className,
+            attendance_date: attendanceDate,
+            academic_session: academicSettings.academic_session,
+            term: academicSettings.current_term,
+            attendance_status: status,
+            marked_by: currentTeacher.user_id,
+            teacher_id: currentTeacher.id,
+            remarks: remarks || null
+        });
+    }
+
+    const originalText = button.textContent;
+
+    button.disabled = true;
+    button.textContent = "Saving Attendance...";
+
+    try {
+
+        const { error } = await supabaseClient
+            .from("student_attendance")
+            .upsert(payload, {
+                onConflict: "student_id,attendance_date,academic_session,term"
+            });
+
+        if (error) throw error;
+
+        alert("Student attendance saved successfully.");
+
+        await loadAttendanceStudentsAfterSave();
+
+    } catch (error) {
+
+        console.error("Save Attendance Error:", error);
+
+        alert("Unable to save attendance: " + error.message);
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = originalText;
+
+    }
+
+});
+
+    // ======================================
+// RELOAD ATTENDANCE AFTER SAVING
+// ======================================
+
+async function loadAttendanceStudentsAfterSave() {
+
+    const loadButton = document.getElementById(
+        "loadAttendanceStudents"
+    );
+
+    if (loadButton) {
+        loadButton.click();
+    }
+
+}
+    
     // ======================================
     // TEACHER LOGOUT
     // ======================================

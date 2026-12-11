@@ -109,6 +109,153 @@ document.addEventListener("DOMContentLoaded", async function () {
             </div>
         `).join("");
 
+        
+        // ======================================
+        // PARENT CHILDREN ATTENDANCE HISTORY
+        // ======================================
+
+        // CREATE ATTENDANCE SECTION
+        studentsBox.insertAdjacentHTML("afterend", `
+            <section class="dashboard-section" style="
+                background:white;
+                padding:20px;
+                border-radius:10px;
+                margin-top:20px;
+                box-shadow:0 2px 10px rgba(0,0,0,0.05);
+            ">
+                <h3 style="color:#087b55;">
+                    Children Attendance History
+                </h3>
+                <div id="parentAttendance"></div>
+            </section>
+        `);
+
+        const attendanceBox = document.getElementById(
+            "parentAttendance"
+        );
+
+        // LOAD ATTENDANCE RECORDS
+        const { data: attendanceData, error: attendanceError } =
+            await supabaseClient
+                .from("student_attendance")
+                .select(`
+                    student_id,
+                    attendance_date,
+                    academic_session,
+                    term,
+                    attendance_status,
+                    remarks
+                `)
+                .in("student_id", studentIds)
+                .order("attendance_date", {
+                    ascending: false
+                });
+
+        if (attendanceError) throw attendanceError;
+
+        const attendanceRecords = attendanceData || [];
+
+        // DISPLAY ATTENDANCE FOR EACH CHILD
+        attendanceBox.innerHTML = (students || []).map(student => {
+
+            const records = attendanceRecords.filter(
+                record => record.student_id === student.id
+            );
+
+            const present = records.filter(
+                record => record.attendance_status === "Present"
+            ).length;
+
+            const absent = records.filter(
+                record => record.attendance_status === "Absent"
+            ).length;
+
+            const late = records.filter(
+                record => record.attendance_status === "Late"
+            ).length;
+
+            return `
+                <div style="
+                    border:1px solid #e1e7ef;
+                    padding:15px;
+                    border-radius:9px;
+                    margin-top:15px;
+                ">
+
+                    <h4 style="color:#17365d;">
+                        ${escapeHTML(student.full_name)}
+                    </h4>
+
+                    <p>
+                        <strong>Student ID:</strong>
+                        ${escapeHTML(student.student_id || "Pending")}
+                    </p>
+
+                    <div style="
+                        display:grid;
+                        grid-template-columns:repeat(auto-fit,minmax(90px,1fr));
+                        gap:10px;
+                        margin:15px 0;
+                    ">
+
+                        <div style="background:#e8f7ef;padding:12px;border-radius:8px;">
+                            <strong>Present</strong>
+                            <h2>${present}</h2>
+                        </div>
+
+                        <div style="background:#fdecec;padding:12px;border-radius:8px;">
+                            <strong>Absent</strong>
+                            <h2>${absent}</h2>
+                        </div>
+
+                        <div style="background:#fff5df;padding:12px;border-radius:8px;">
+                            <strong>Late</strong>
+                            <h2>${late}</h2>
+                        </div>
+
+                    </div>
+
+                    ${
+                        records.length === 0
+                        ? `
+                            <p style="color:#667085;">
+                                No attendance records available yet.
+                            </p>
+                        `
+                        : `
+                            <div class="table-wrapper">
+                                <table class="parent-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Session</th>
+                                            <th>Term</th>
+                                            <th>Status</th>
+                                            <th>Remarks</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        ${records.map(record => `
+                                            <tr>
+                                                <td>${formatDate(record.attendance_date)}</td>
+                                                <td>${escapeHTML(record.academic_session)}</td>
+                                                <td>${escapeHTML(record.term)}</td>
+                                                <td>${escapeHTML(record.attendance_status)}</td>
+                                                <td>${escapeHTML(record.remarks || "-")}</td>
+                                            </tr>
+                                        `).join("")}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `
+                    }
+
+                </div>
+            `;
+        }).join("");
+
+
         // LOAD REGISTRATIONS
         const { data: registrations, error: registrationsError } =
             await supabaseClient

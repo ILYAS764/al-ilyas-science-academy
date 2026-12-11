@@ -341,11 +341,15 @@ function showAdminDashboard() {
                 <button class="admin-nav-button"
                     data-page="assessments">Assessment Settings</button>
                     
-                <button class="admin-nav-button"
+               <button class="admin-nav-button"
 data-page="results">Result Management</button>
 
-                <button class="admin-nav-button"
-                    id="adminLogoutButton">Logout</button>
+<button class="admin-nav-button"
+    data-page="attendance">Student Attendance</button>
+
+<button class="admin-nav-button"
+    id="adminLogoutButton">Logout</button>
+    
             </aside>
 
             <main class="admin-main">
@@ -404,9 +408,9 @@ function openAdminPage(page) {
         teacherassignments: "Teacher Class & Subject Assignment",
         parents: "Parent Management",
         assessments: "Assessment Settings",
-        results: "Result Management"
-   };
-
+        results: "Result Management",
+        attendance: "Attendance Management"
+    };
     title.textContent = titles[page] || "Admin Dashboard";
 
     if (page === "overview") loadDashboardOverview();
@@ -422,6 +426,7 @@ function openAdminPage(page) {
     if (page === "parents") loadParentManagement();
     if (page === "assessments") loadAssessmentSettings();
     if (page === "results") loadResultManagement();
+    if (page === "attendance") loadAdminAttendance();
 }
 
 
@@ -4949,6 +4954,332 @@ async function loadResultManagement() {
                     onclick="loadResultManagement()">
                     Try Again
                 </button>
+            </div>
+        `;
+    }
+}
+
+
+// ==========================================
+// ADMIN ATTENDANCE MANAGEMENT
+// ==========================================
+
+async function loadAdminAttendance() {
+    const area = document.getElementById("adminWorkArea");
+
+    area.innerHTML = "<p>Loading attendance records...</p>";
+
+    try {
+        // GET CURRENT ACADEMIC SETTINGS
+        const { data: settings, error: settingsError } =
+            await supabaseClient
+                .from("academic_settings")
+                .select("academic_session, current_term")
+                .eq("id", 1)
+                .maybeSingle();
+
+        if (settingsError) throw settingsError;
+
+        // GET ATTENDANCE RECORDS
+        const { data: records, error } = await supabaseClient
+            .from("student_attendance")
+            .select(`
+                id,
+                student_id,
+                school_section,
+                class_name,
+                attendance_date,
+                academic_session,
+                term,
+                attendance_status,
+                remarks,
+                students (
+                    full_name,
+                    student_id
+                )
+            `)
+            .order("attendance_date", { ascending: false });
+
+        if (error) throw error;
+
+        const attendanceRecords = records || [];
+
+        area.innerHTML = `
+            <div class="admin-panel">
+                <h3>Student Attendance Management</h3>
+
+                <p>View and monitor student attendance records.</p>
+
+                <label>Academic Session</label>
+                <select id="adminAttendanceSession">
+                    <option value="">All Sessions</option>
+                </select>
+
+                <label>School Section</label>
+                <select id="adminAttendanceSection">
+                    <option value="">All Sections</option>
+                </select>
+
+                <label>Class</label>
+                <select id="adminAttendanceClass">
+                    <option value="">All Classes</option>
+                </select>
+
+                <label>Term</label>
+                <select id="adminAttendanceTerm">
+                    <option value="">All Terms</option>
+                </select>
+
+                <label>Attendance Date</label>
+                <input type="date" id="adminAttendanceDate">
+
+                <label>Search Student</label>
+                <input
+                    type="search"
+                    id="adminAttendanceSearch"
+                    placeholder="Search by student name or ID..."
+                >
+            </div>
+
+            <div class="admin-stats">
+                <div class="admin-stat">
+                    <h3>Present</h3>
+                    <p id="adminAttendancePresent">0</p>
+                </div>
+
+                <div class="admin-stat">
+                    <h3>Absent</h3>
+                    <p id="adminAttendanceAbsent">0</p>
+                </div>
+
+                <div class="admin-stat">
+                    <h3>Late</h3>
+                    <p id="adminAttendanceLate">0</p>
+                </div>
+
+                <div class="admin-stat">
+                    <h3>Total Records</h3>
+                    <p id="adminAttendanceTotal">0</p>
+                </div>
+            </div>
+
+            <div class="admin-panel">
+                <h3>Attendance Records</h3>
+                <div id="adminAttendanceResults"></div>
+            </div>
+        `;
+
+        const sessionSelect =
+            document.getElementById("adminAttendanceSession");
+
+        const sectionSelect =
+            document.getElementById("adminAttendanceSection");
+
+        const classSelect =
+            document.getElementById("adminAttendanceClass");
+
+        const termSelect =
+            document.getElementById("adminAttendanceTerm");
+
+        const dateInput =
+            document.getElementById("adminAttendanceDate");
+
+        const searchInput =
+            document.getElementById("adminAttendanceSearch");
+
+        const resultsArea =
+            document.getElementById("adminAttendanceResults");
+
+        // ADD FILTER OPTIONS SAFELY
+        function addOptions(select, values) {
+            [...new Set(values.filter(Boolean))]
+                .sort()
+                .forEach(value => {
+                    const option = document.createElement("option");
+                    option.value = value;
+                    option.textContent = value;
+                    select.appendChild(option);
+                });
+        }
+
+        addOptions(
+            sessionSelect,
+            attendanceRecords.map(record => record.academic_session)
+        );
+
+        addOptions(
+            sectionSelect,
+            attendanceRecords.map(record => record.school_section)
+        );
+
+        addOptions(
+            classSelect,
+            attendanceRecords.map(record => record.class_name)
+        );
+
+        addOptions(
+            termSelect,
+            attendanceRecords.map(record => record.term)
+        );
+
+        // DEFAULT FILTERS
+        if (settings?.academic_session) {
+            sessionSelect.value = settings.academic_session;
+        }
+
+        if (settings?.current_term) {
+            termSelect.value = settings.current_term;
+        }
+
+        // FILTER AND DISPLAY RECORDS
+        function displayAttendance() {
+            const session = sessionSelect.value;
+            const section = sectionSelect.value;
+            const className = classSelect.value;
+            const term = termSelect.value;
+            const date = dateInput.value;
+            const search = searchInput.value.trim().toLowerCase();
+
+            const filtered = attendanceRecords.filter(record => {
+                const studentName =
+                    record.students?.full_name || "";
+
+                const studentNumber =
+                    record.students?.student_id || "";
+
+                return (
+                    (!session || record.academic_session === session) &&
+                    (!section || record.school_section === section) &&
+                    (!className || record.class_name === className) &&
+                    (!term || record.term === term) &&
+                    (!date || record.attendance_date === date) &&
+                    (
+                        !search ||
+                        studentName.toLowerCase().includes(search) ||
+                        studentNumber.toLowerCase().includes(search)
+                    )
+                );
+            });
+
+            // UPDATE SUMMARY COUNTS
+            document.getElementById("adminAttendancePresent")
+                .textContent = filtered.filter(
+                    r => r.attendance_status === "Present"
+                ).length;
+
+            document.getElementById("adminAttendanceAbsent")
+                .textContent = filtered.filter(
+                    r => r.attendance_status === "Absent"
+                ).length;
+
+            document.getElementById("adminAttendanceLate")
+                .textContent = filtered.filter(
+                    r => r.attendance_status === "Late"
+                ).length;
+
+            document.getElementById("adminAttendanceTotal")
+                .textContent = filtered.length;
+
+            // DISPLAY TABLE
+            resultsArea.innerHTML = "";
+
+            if (!filtered.length) {
+                resultsArea.textContent =
+                    "No attendance records found for the selected filters.";
+                return;
+            }
+
+            const table = document.createElement("table");
+            table.style.width = "100%";
+            table.style.borderCollapse = "collapse";
+
+            const headers = [
+                "Student ID",
+                "Student Name",
+                "Section",
+                "Class",
+                "Date",
+                "Term",
+                "Status",
+                "Remarks"
+            ];
+
+            const thead = document.createElement("thead");
+            const headerRow = document.createElement("tr");
+
+            headers.forEach(label => {
+                const th = document.createElement("th");
+                th.textContent = label;
+                th.style.padding = "10px";
+                th.style.borderBottom = "2px solid #ddd";
+                th.style.textAlign = "left";
+                headerRow.appendChild(th);
+            });
+
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement("tbody");
+
+            filtered.forEach(record => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    record.students?.student_id || "N/A",
+                    record.students?.full_name || "Unknown Student",
+                    record.school_section,
+                    record.class_name,
+                    record.attendance_date,
+                    record.term,
+                    record.attendance_status,
+                    record.remarks || "-"
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value || "-";
+                    cell.style.padding = "10px";
+                    cell.style.borderBottom = "1px solid #ddd";
+                    row.appendChild(cell);
+                });
+
+                tbody.appendChild(row);
+            });
+
+            table.appendChild(tbody);
+
+            const wrapper = document.createElement("div");
+            wrapper.style.overflowX = "auto";
+            wrapper.appendChild(table);
+
+            resultsArea.appendChild(wrapper);
+        }
+
+        // FILTER EVENTS
+        [
+            sessionSelect,
+            sectionSelect,
+            classSelect,
+            termSelect,
+            dateInput
+        ].forEach(element => {
+            element.addEventListener("change", displayAttendance);
+        });
+
+        searchInput.addEventListener("input", displayAttendance);
+
+        // INITIAL DISPLAY
+        displayAttendance();
+
+    } catch (error) {
+        console.error("Admin attendance error:", error);
+
+        area.innerHTML = `
+            <div class="admin-panel">
+                <p style="color:#b42318;">
+                    Could not load attendance records:
+                    ${error.message}
+                </p>
             </div>
         `;
     }

@@ -133,15 +133,15 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     const pageMap = {
 
-        overview: "overviewPage",
-        classes: "classesPage",
-        subjects: "subjectsPage",
-        enterResults: "enterResultsPage",
-        submittedResults: "submittedResultsPage",
-        profile: "profilePage"
+    overview: "overviewPage",
+    classes: "classesPage",
+    subjects: "subjectsPage",
+    enterResults: "enterResultsPage",
+    submittedResults: "submittedResultsPage",
+    attendance: "attendancePage",
+    profile: "profilePage"
 
-    };
-
+};
     document.querySelectorAll(".teacher-nav button").forEach(function (button) {
 
         button.addEventListener("click", async function () {

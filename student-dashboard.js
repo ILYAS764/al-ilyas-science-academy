@@ -243,6 +243,31 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         // ======================================
+        // GET STUDENT ATTENDANCE HISTORY
+        // ======================================
+
+        const {
+            data: attendanceData,
+            error: attendanceError
+        } = await supabaseClient
+            .from("student_attendance")
+            .select(`
+                attendance_date,
+                academic_session,
+                term,
+                attendance_status,
+                remarks
+            `)
+            .eq("student_id", student.id)
+            .order("attendance_date", {
+                ascending: false
+            });
+
+        if (attendanceError) throw attendanceError;
+
+        const attendanceRecords = attendanceData || [];
+        
+        // ======================================
         // DASHBOARD CONTENT
         // ======================================
 
@@ -447,7 +472,123 @@ document.addEventListener("DOMContentLoaded", async function () {
                 }
 
             </section>
+
+            <!-- ======================================
+                 MY ATTENDANCE HISTORY
+            ====================================== -->
+
+            <section style="
+                background:white;
+                padding:20px;
+                border-radius:10px;
+                margin-bottom:20px;
+                box-shadow:0 2px 10px rgba(0,0,0,0.05);
+            ">
+
+                <h3 style="
+                    color:#087b55;
+                    margin-bottom:15px;
+                ">
+                    My Attendance History
+                </h3>
+
+                <div style="
+                    display:grid;
+                    grid-template-columns:repeat(auto-fit,minmax(100px,1fr));
+                    gap:10px;
+                    margin-bottom:20px;
+                ">
+
+                    <div style="
+                        background:#e8f7ef;
+                        padding:12px;
+                        border-radius:8px;
+                    ">
+                        <strong>Present</strong>
+                        <h2>
+                            ${attendanceRecords.filter(
+                                r => r.attendance_status === "Present"
+                            ).length}
+                        </h2>
+                    </div>
+
+                    <div style="
+                        background:#fdecec;
+                        padding:12px;
+                        border-radius:8px;
+                    ">
+                        <strong>Absent</strong>
+                        <h2>
+                            ${attendanceRecords.filter(
+                                r => r.attendance_status === "Absent"
+                            ).length}
+                        </h2>
+                    </div>
+
+                    <div style="
+                        background:#fff5df;
+                        padding:12px;
+                        border-radius:8px;
+                    ">
+                        <strong>Late</strong>
+                        <h2>
+                            ${attendanceRecords.filter(
+                                r => r.attendance_status === "Late"
+                            ).length}
+                        </h2>
+                    </div>
+
+                </div>
+
+                ${
+                    attendanceRecords.length === 0
+                    ? `
+                        <p style="color:#667085;">
+                            No attendance records are available yet.
+                        </p>
+                    `
+                    : attendanceRecords.map(record => `
+
+                        <div style="
+                            border:1px solid #e1e7ef;
+                            padding:14px;
+                            border-radius:8px;
+                            margin-bottom:12px;
+                        ">
+
+                            <p>
+                                <strong>Date:</strong>
+                                ${escapeHTML(record.attendance_date)}
+                            </p>
+
+                            <p>
+                                <strong>Status:</strong>
+                                ${escapeHTML(record.attendance_status)}
+                            </p>
+
+                            <p>
+                                <strong>Academic Session:</strong>
+                                ${escapeHTML(record.academic_session)}
+                            </p>
+
+                            <p>
+                                <strong>Term:</strong>
+                                ${escapeHTML(record.term)}
+                            </p>
+
+                            <p>
+                                <strong>Remarks:</strong>
+                                ${escapeHTML(record.remarks || "-")}
+                            </p>
+
+                        </div>
+
+                    `).join("")
+                }
+
+            </section>
         `;
+
 
         // ======================================
         // LOGOUT BUTTON

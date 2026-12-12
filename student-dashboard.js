@@ -1,7 +1,9 @@
+
 // ======================================
 // AL-ILYAS SCIENCE ACADEMY
 // PROFESSIONAL STUDENT DASHBOARD
-// STUDENT PROFILE + PRINT
+// STUDENT PROFILE + PRINT + SIGNED QR
+// OLD QR COMPATIBILITY
 // ======================================
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -74,6 +76,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     // ======================================
 
     async function logoutStudent() {
+
         const confirmed = confirm(
             "Are you sure you want to logout?"
         );
@@ -266,7 +269,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (attendanceError) throw attendanceError;
 
         const attendanceRecords = attendanceData || [];
-        
+
         // ======================================
         // DASHBOARD CONTENT
         // ======================================
@@ -345,10 +348,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 box-shadow:0 2px 10px rgba(0,0,0,0.05);
             ">
 
-                <h3 style="
-                    color:#087b55;
-                    margin-bottom:15px;
-                ">
+                <h3 style="color:#087b55;margin-bottom:15px;">
                     My Personal Information
                 </h3>
 
@@ -397,10 +397,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 box-shadow:0 2px 10px rgba(0,0,0,0.05);
             ">
 
-                <h3 style="
-                    color:#087b55;
-                    margin-bottom:15px;
-                ">
+                <h3 style="color:#087b55;margin-bottom:15px;">
                     Registration Information
                 </h3>
 
@@ -423,10 +420,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 box-shadow:0 2px 10px rgba(0,0,0,0.05);
             ">
 
-                <h3 style="
-                    color:#087b55;
-                    margin-bottom:15px;
-                ">
+                <h3 style="color:#087b55;margin-bottom:15px;">
                     My Payment History
                 </h3>
 
@@ -473,9 +467,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             </section>
 
-            <!-- ======================================
-                 MY ATTENDANCE HISTORY
-            ====================================== -->
+            <!-- MY ATTENDANCE HISTORY -->
 
             <section style="
                 background:white;
@@ -485,10 +477,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 box-shadow:0 2px 10px rgba(0,0,0,0.05);
             ">
 
-                <h3 style="
-                    color:#087b55;
-                    margin-bottom:15px;
-                ">
+                <h3 style="color:#087b55;margin-bottom:15px;">
                     My Attendance History
                 </h3>
 
@@ -499,11 +488,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     margin-bottom:20px;
                 ">
 
-                    <div style="
-                        background:#e8f7ef;
-                        padding:12px;
-                        border-radius:8px;
-                    ">
+                    <div style="background:#e8f7ef;padding:12px;border-radius:8px;">
                         <strong>Present</strong>
                         <h2>
                             ${attendanceRecords.filter(
@@ -512,11 +497,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         </h2>
                     </div>
 
-                    <div style="
-                        background:#fdecec;
-                        padding:12px;
-                        border-radius:8px;
-                    ">
+                    <div style="background:#fdecec;padding:12px;border-radius:8px;">
                         <strong>Absent</strong>
                         <h2>
                             ${attendanceRecords.filter(
@@ -525,11 +506,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         </h2>
                     </div>
 
-                    <div style="
-                        background:#fff5df;
-                        padding:12px;
-                        border-radius:8px;
-                    ">
+                    <div style="background:#fff5df;padding:12px;border-radius:8px;">
                         <strong>Late</strong>
                         <h2>
                             ${attendanceRecords.filter(
@@ -589,7 +566,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             </section>
         `;
 
-
         // ======================================
         // LOGOUT BUTTON
         // ======================================
@@ -604,10 +580,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("studentProfilePrintButton")
             .addEventListener("click", async function () {
 
-                const profileWindow = window.open(
-                    "",
-                    "_blank"
-                );
+                // Open popup immediately to avoid popup blocking
+                const profileWindow = window.open("", "_blank");
 
                 if (!profileWindow) {
                     alert(
@@ -615,44 +589,59 @@ document.addEventListener("DOMContentLoaded", async function () {
                     );
                     return;
                 }
-      // ======================================
-// GENERATE SIGNED QR TOKEN
-// ======================================
 
-let verificationToken = "";
+                // ======================================
+                // GENERATE SIGNED QR TOKEN
+                // ======================================
 
-try {
-    const {
-        data: tokenData,
-        error: tokenError
-    } = await supabaseClient.functions.invoke(
-        "create-student-verification-token",
-        {
-            body: {}
-        }
-    );
+                let verificationToken = "";
 
-    if (
-        !tokenError &&
-        tokenData?.success &&
-        tokenData?.token
-    ) {
-        verificationToken = tokenData.token;
-    } else {
-        console.warn(
-            "Signed QR token unavailable:",
-            tokenError || tokenData?.message
-        );
-    }
+                try {
 
-} catch (tokenError) {
-    console.error(
-        "QR Token Generation Error:",
-        tokenError
-    );
-}
-                
-const profileHTML = `
+                    const {
+                        data: tokenData,
+                        error: tokenError
+                    } = await supabaseClient.functions.invoke(
+                        "create-student-verification-token",
+                        {
+                            body: {}
+                        }
+                    );
+
+                    if (
+                        !tokenError &&
+                        tokenData?.success === true &&
+                        typeof tokenData.token === "string" &&
+                        tokenData.token.length > 0
+                    ) {
+                        verificationToken = tokenData.token;
+                    } else {
+                        console.warn(
+                            "Signed QR token unavailable:",
+                            tokenError || tokenData?.message
+                        );
+                    }
+
+                } catch (tokenError) {
+
+                    console.error(
+                        "QR Token Generation Error:",
+                        tokenError
+                    );
+
+                }
+
+                // Correct URL for GitHub Pages project subfolder
+                const verificationPageURL = new URL(
+                    "verify-student.html",
+                    window.location.href
+                ).href;
+
+                // ======================================
+                // PROFILE HTML
+                // ======================================
+
+                const profileHTML = `
 
 <!DOCTYPE html>
 <html lang="en">
@@ -788,42 +777,45 @@ const profileHTML = `
             font-size: 12px;
         }
 
-.verification-box {
-    margin-top: 25px;
-    padding: 18px;
-    border: 2px dashed #087b55;
-    text-align: center;
-    background: #f7faf9;
-}
+        .verification-box {
+            margin-top: 25px;
+            padding: 18px;
+            border: 2px dashed #087b55;
+            text-align: center;
+            background: #f7faf9;
+        }
 
-.verification-box h3 {
-    color: #102b50;
-    margin: 0 0 10px;
-}
+        .verification-box h3 {
+            color: #102b50;
+            margin: 0 0 10px;
+        }
 
-#studentQRCode {
-    display: flex;
-    justify-content: center;
-    margin: 15px auto;
-}
+        #studentQRCode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 180px;
+            margin: 15px auto;
+        }
 
-#studentQRCode img,
-#studentQRCode canvas {
-    max-width: 160px;
-    height: auto;
-}
+        #studentQRCode img,
+        #studentQRCode canvas {
+            max-width: 160px;
+            height: auto;
+        }
 
-.verification-number {
-    font-size: 13px;
-    font-weight: bold;
-    color: #087b55;
-    overflow-wrap: anywhere;
-}
+        .verification-number {
+            font-size: 13px;
+            font-weight: bold;
+            color: #087b55;
+            overflow-wrap: anywhere;
+        }
 
-.verification-note {
-    font-size: 11px;
-    color: #555;
-}
+        .verification-note {
+            font-size: 11px;
+            color: #555;
+        }
+
         .footer {
             text-align: center;
             border-top: 1px solid #ccc;
@@ -1012,24 +1004,24 @@ const profileHTML = `
 
         </div>
 
-<div class="verification-box">
+        <div class="verification-box">
 
-    <h3>STUDENT RECORD VERIFICATION</h3>
+            <h3>STUDENT RECORD VERIFICATION</h3>
 
-    <div id="studentQRCode">
-        Generating QR Code...
-    </div>
+            <div id="studentQRCode">
+                Generating QR Code...
+            </div>
 
-    <p class="verification-number">
-        Verification Number:
-        ${escapeHTML(student.student_id)}
-    </p>
+            <p class="verification-number">
+                Verification Number:
+                ${escapeHTML(student.student_id)}
+            </p>
 
-    <p class="verification-note">
-        Scan this QR Code to verify this official student record.
-    </p>
+            <p class="verification-note">
+                Scan this QR Code to verify this official student record.
+            </p>
 
-</div>
+        </div>
 
         <div class="issue-date">
             <strong>Date Issued:</strong>
@@ -1059,84 +1051,88 @@ const profileHTML = `
         PRINT STUDENT PROFILE
     </button>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
 
-<script>
+        function generateStudentQR() {
 
-window.onload = function () {
+            const studentId = ${JSON.stringify(String(student.student_id || ""))};
 
-    const studentId = ${JSON.stringify(String(student.student_id || ""))};
+            const verificationToken = ${JSON.stringify(verificationToken)};
 
-    const verificationToken = ${JSON.stringify(verificationToken)};
+            const verificationPageURL = ${JSON.stringify(verificationPageURL)};
 
-    const verificationURL = new URL(
-        "verify-student.html",
-        window.opener.location.href
-    );
+            const qrContainer = document.getElementById("studentQRCode");
 
-    if (verificationToken) {
+            if (!qrContainer) return;
 
-        verificationURL.searchParams.set(
-            "token",
-            verificationToken
-        );
+            const verificationURL = new URL(verificationPageURL);
 
-    } else {
+            // Use signed token for new QR codes.
+            // Use Student ID only as temporary fallback.
 
-        // Temporary support for old verification system
-        verificationURL.searchParams.set(
-            "student_id",
-            studentId
-        );
+            if (verificationToken) {
 
-    }
+                verificationURL.searchParams.set(
+                    "token",
+                    verificationToken
+                );
 
-    const qrContainer = document.getElementById("studentQRCode");
+            } else {
 
-    if (typeof QRCode !== "undefined") {
+                verificationURL.searchParams.set(
+                    "student_id",
+                    studentId
+                );
 
-        qrContainer.innerHTML = "";
+            }
 
-        new QRCode(qrContainer, {
-            text: verificationURL.href,
-            width: 160,
-            height: 160,
-            correctLevel: QRCode.CorrectLevel.H
-        });
+            if (typeof QRCode === "undefined") {
+                qrContainer.textContent =
+                    "QR Code library is unavailable. Please check your internet connection.";
+                return;
+            }
 
-    } else {
+            try {
 
-        qrContainer.textContent = "QR Code could not load.";
+                qrContainer.innerHTML = "";
 
-    }
+                new QRCode(qrContainer, {
+                    text: verificationURL.href,
+                    width: 160,
+                    height: 160,
+                    correctLevel: QRCode.CorrectLevel.H
+                });
 
-};
+            } catch (error) {
 
-</script>
+                console.error("QR Generation Error:", error);
+
+                qrContainer.textContent =
+                    "Unable to generate QR Code.";
+
+            }
+        }
+
+    </script>
+
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+        onload="generateStudentQR()"
+        onerror="document.getElementById('studentQRCode').textContent='Unable to load QR Code library.';"
+    ></script>
 
 </body>
 </html>
 
 `;
 
+                // ======================================
+                // DISPLAY PROFILE
+                // ======================================
+
                 profileWindow.document.open();
                 profileWindow.document.write(profileHTML);
                 profileWindow.document.close();
-
-                // Wait for the student photo before printing
-                const photo = profileWindow.document.querySelector(
-                    ".student-photo"
-                );
-
-                if (photo) {
-                    photo.onload = function () {
-                        photo.dataset.loaded = "true";
-                    };
-
-                    photo.onerror = function () {
-                        photo.dataset.loaded = "error";
-                    };
-                }
 
             });
 

@@ -602,7 +602,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         // ======================================
 
         document.getElementById("studentProfilePrintButton")
-            .addEventListener("click", function () {
+            .addEventListener("click", async function () {
 
                 const profileWindow = window.open(
                     "",
@@ -615,7 +615,43 @@ document.addEventListener("DOMContentLoaded", async function () {
                     );
                     return;
                 }
-      
+      // ======================================
+// GENERATE SIGNED QR TOKEN
+// ======================================
+
+let verificationToken = "";
+
+try {
+    const {
+        data: tokenData,
+        error: tokenError
+    } = await supabaseClient.functions.invoke(
+        "create-student-verification-token",
+        {
+            body: {}
+        }
+    );
+
+    if (
+        !tokenError &&
+        tokenData?.success &&
+        tokenData?.token
+    ) {
+        verificationToken = tokenData.token;
+    } else {
+        console.warn(
+            "Signed QR token unavailable:",
+            tokenError || tokenData?.message
+        );
+    }
+
+} catch (tokenError) {
+    console.error(
+        "QR Token Generation Error:",
+        tokenError
+    );
+}
+                
 const profileHTML = `
 
 <!DOCTYPE html>
@@ -1031,15 +1067,29 @@ window.onload = function () {
 
     const studentId = ${JSON.stringify(String(student.student_id || ""))};
 
+    const verificationToken = ${JSON.stringify(verificationToken)};
+
     const verificationURL = new URL(
         "verify-student.html",
         window.opener.location.href
     );
 
-    verificationURL.searchParams.set(
-        "student_id",
-        studentId
-    );
+    if (verificationToken) {
+
+        verificationURL.searchParams.set(
+            "token",
+            verificationToken
+        );
+
+    } else {
+
+        // Temporary support for old verification system
+        verificationURL.searchParams.set(
+            "student_id",
+            studentId
+        );
+
+    }
 
     const qrContainer = document.getElementById("studentQRCode");
 

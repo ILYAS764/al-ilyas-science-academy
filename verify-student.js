@@ -1,6 +1,8 @@
+
 // ======================================
 // AL-ILYAS SCIENCE ACADEMY
 // PUBLIC STUDENT VERIFICATION
+// OLD QR + NEW SIGNED QR SUPPORT
 // ======================================
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -8,6 +10,15 @@ document.addEventListener("DOMContentLoaded", async function () {
     const content = document.getElementById(
         "verificationContent"
     );
+
+    if (!content) {
+        console.error("verificationContent was not found.");
+        return;
+    }
+
+    // ======================================
+    // HTML SECURITY
+    // ======================================
 
     function escapeHTML(value) {
         return String(value ?? "").replace(/[&<>"']/g, function (char) {
@@ -21,6 +32,10 @@ document.addEventListener("DOMContentLoaded", async function () {
         });
     }
 
+    // ======================================
+    // MESSAGE
+    // ======================================
+
     function showMessage(message) {
         content.innerHTML = `
             <div class="message">
@@ -28,6 +43,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             </div>
         `;
     }
+
+    // ======================================
+    // SAFE STUDENT PHOTO URL
+    // ======================================
 
     function getSafePhotoUrl(photoUrl) {
         if (!photoUrl) return "";
@@ -55,17 +74,28 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     try {
 
-        // GET STUDENT ID FROM QR LINK
+        // ======================================
+        // READ QR PARAMETERS
+        // ======================================
 
         const params = new URLSearchParams(
             window.location.search
         );
 
-        const studentId = params.get("student_id");
+        const token = params.get("token") || "";
+        const studentId = params.get("student_id") || "";
 
-        if (!studentId || studentId.length > 100) {
+        // Accept either new token or old Student ID.
+        // Never accept both together.
+
+        if (
+            (!token && !studentId) ||
+            (token && studentId) ||
+            token.length > 2048 ||
+            studentId.length > 100
+        ) {
             showMessage(
-                "No valid Student ID was provided. Please scan a valid school verification QR Code."
+                "No valid school verification QR Code was provided."
             );
             return;
         }
@@ -76,7 +106,13 @@ document.addEventListener("DOMContentLoaded", async function () {
             </div>
         `;
 
-        // REQUEST SECURE VERIFICATION FROM SUPABASE EDGE FUNCTION
+        // ======================================
+        // VERIFY THROUGH SUPABASE EDGE FUNCTION
+        // ======================================
+
+        const requestBody = token
+            ? { token: token }
+            : { student_id: studentId };
 
         const {
             data,
@@ -84,9 +120,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         } = await supabaseClient.functions.invoke(
             "verify-student-profile",
             {
-                body: {
-                    student_id: studentId
-                }
+                body: requestBody
             }
         );
 
@@ -94,7 +128,11 @@ document.addEventListener("DOMContentLoaded", async function () {
             throw error;
         }
 
-        if (!data || data.verified !== true || !data.student) {
+        if (
+            !data ||
+            data.verified !== true ||
+            !data.student
+        ) {
             showMessage(
                 "This student record could not be verified. Please contact AL-ILYAS SCIENCE ACADEMY."
             );
@@ -103,9 +141,17 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         const student = data.student;
 
+        // ======================================
+        // SAFE PHOTO
+        // ======================================
+
         const photoUrl = getSafePhotoUrl(
             student.student_photo_url
         );
+
+        // ======================================
+        // DISPLAY VERIFIED RECORD
+        // ======================================
 
         content.innerHTML = `
 

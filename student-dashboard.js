@@ -1051,70 +1051,67 @@ document.addEventListener("DOMContentLoaded", async function () {
         PRINT STUDENT PROFILE
     </button>
 
-    <script>
+ <script> 
+    
+function generateStudentQR() {
 
-        function generateStudentQR() {
+    const verificationToken = ${JSON.stringify(verificationToken)};
+    const verificationPageURL = ${JSON.stringify(verificationPageURL)};
 
-            const studentId = ${JSON.stringify(String(student.student_id || ""))};
+    const qrContainer = document.getElementById("studentQRCode");
 
-            const verificationToken = ${JSON.stringify(verificationToken)};
+    if (!qrContainer) return;
 
-            const verificationPageURL = ${JSON.stringify(verificationPageURL)};
+    // Sabon QR dole ne ya yi amfani da signed token.
+    if (!verificationToken) {
+        qrContainer.textContent =
+            "Unable to create secure verification QR. Please try again.";
+        return;
+    }
 
-            const qrContainer = document.getElementById("studentQRCode");
+    try {
 
-            if (!qrContainer) return;
+        const verificationURL = new URL(verificationPageURL);
 
-            const verificationURL = new URL(verificationPageURL);
+        verificationURL.searchParams.set("token", verificationToken);
 
-            // Use signed token for new QR codes.
-            // Use Student ID only as temporary fallback.
-
-            if (verificationToken) {
-
-                verificationURL.searchParams.set(
-                    "token",
-                    verificationToken
-                );
-
-            } else {
-
-                verificationURL.searchParams.set(
-                    "student_id",
-                    studentId
-                );
-
-            }
-
-            if (typeof QRCode === "undefined") {
-                qrContainer.textContent =
-                    "QR Code library is unavailable. Please check your internet connection.";
-                return;
-            }
-
-            try {
-
-                qrContainer.innerHTML = "";
-
-                new QRCode(qrContainer, {
-                    text: verificationURL.href,
-                    width: 160,
-                    height: 160,
-                    correctLevel: QRCode.CorrectLevel.H
-                });
-
-            } catch (error) {
-
-                console.error("QR Generation Error:", error);
-
-                qrContainer.textContent =
-                    "Unable to generate QR Code.";
-
-            }
+        if (typeof QRCode === "undefined") {
+            qrContainer.textContent =
+                "QR Code library is unavailable. Please check your internet connection.";
+            return;
         }
 
-    </script>
+        qrContainer.innerHTML = "";
 
+        new QRCode(qrContainer, {
+            text: verificationURL.href,
+            width: 180,
+            height: 180
+        });
+
+        // Tabbatar cewa an samar da QR image ko canvas.
+        setTimeout(function () {
+
+            const generatedQR = qrContainer.querySelector("img, canvas");
+
+            if (!generatedQR) {
+                qrContainer.textContent =
+                    "QR Code could not be displayed. Please try again.";
+            }
+
+        }, 500);
+
+    } catch (error) {
+
+        console.error("QR Generation Error:", error);
+
+        qrContainer.textContent =
+            "Unable to generate QR Code. Please try again.";
+
+    }
+}
+
+ </script>
     <script
         src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
         onload="generateStudentQR()"

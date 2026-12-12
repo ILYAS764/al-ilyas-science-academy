@@ -1009,9 +1009,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             <h3>STUDENT RECORD VERIFICATION</h3>
 
             <div id="studentQRCode"
-     style="min-height:180px;text-align:center;padding:15px;">
-    Waiting for QR Code...
-</div>
+                 style="min-height:180px;text-align:center;padding:15px;">
+                Waiting for QR Code...
+            </div>
 
             <p class="verification-number">
                 Verification Number:
@@ -1052,69 +1052,78 @@ document.addEventListener("DOMContentLoaded", async function () {
         PRINT STUDENT PROFILE
     </button>
 
-function generateStudentQR() {
+    <!-- ======================================
+         SIGNED QR CODE GENERATOR
+         FIXED: JAVASCRIPT IS NOW INSIDE SCRIPT
+    ======================================= -->
 
-    const verificationToken = ${JSON.stringify(verificationToken)};
-    const verificationPageURL = ${JSON.stringify(verificationPageURL)};
+    <script>
 
-    const qrContainer = document.getElementById("studentQRCode");
+    function generateStudentQR() {
 
-    if (!qrContainer) return;
+        const verificationToken = ${JSON.stringify(verificationToken)};
+        const verificationPageURL = ${JSON.stringify(verificationPageURL)};
 
-    if (!verificationToken) {
-        qrContainer.textContent =
-            "SECURE QR ERROR: Verification token was not created.";
-        return;
+        const qrContainer = document.getElementById("studentQRCode");
+
+        if (!qrContainer) return;
+
+        if (!verificationToken) {
+            qrContainer.textContent =
+                "SECURE QR ERROR: Verification token was not created.";
+            return;
+        }
+
+        if (typeof QRCode === "undefined") {
+            qrContainer.textContent =
+                "QR ERROR: QRCode library was not loaded.";
+            return;
+        }
+
+        try {
+
+            const verificationURL = new URL(verificationPageURL);
+
+            verificationURL.searchParams.set("token", verificationToken);
+
+            qrContainer.innerHTML = "";
+
+            new QRCode(qrContainer, {
+                text: verificationURL.href,
+                width: 180,
+                height: 180,
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            setTimeout(function () {
+
+                const generatedQR =
+                    qrContainer.querySelector("canvas, img");
+
+                if (!generatedQR) {
+                    qrContainer.textContent =
+                        "QR ERROR: QR image or canvas was not created.";
+                }
+
+            }, 1000);
+
+        } catch (error) {
+
+            console.error("QR Generation Error:", error);
+
+            qrContainer.textContent =
+                "QR ERROR: " +
+                (error?.message || String(error));
+
+        }
     }
 
-    if (typeof QRCode === "undefined") {
-        qrContainer.textContent =
-            "QR ERROR: QRCode library was not loaded.";
-        return;
-    }
-
-    try {
-
-        const verificationURL = new URL(verificationPageURL);
-
-        verificationURL.searchParams.set("token", verificationToken);
-
-        qrContainer.innerHTML = "";
-
-        new QRCode(qrContainer, {
-            text: verificationURL.href,
-            width: 180,
-            height: 180,
-            correctLevel: QRCode.CorrectLevel.H
-        });
-
-        setTimeout(function () {
-
-            const generatedQR =
-                qrContainer.querySelector("canvas, img");
-
-            if (!generatedQR) {
-                qrContainer.textContent =
-                    "QR ERROR: QR image or canvas was not created.";
-            }
-
-        }, 1000);
-
-    } catch (error) {
-
-        console.error("QR Generation Error:", error);
-
-        qrContainer.textContent =
-            "QR ERROR: " +
-            (error?.message || String(error));
-
-    }
-}
+    </script>
 
     <script
         src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
         onload="generateStudentQR()"
-        onerror="document.getElementById('studentQRCode').textContent='Unable to load QR Code library.';"
+        onerror="document.getElementById('studentQRCode').textContent='QR ERROR: Unable to load QR Code library.';"
     ></script>
 
 </body>

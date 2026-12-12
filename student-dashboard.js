@@ -1051,8 +1051,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         PRINT STUDENT PROFILE
     </button>
 
- <script> 
-    
 function generateStudentQR() {
 
     const verificationToken = ${JSON.stringify(verificationToken)};
@@ -1062,10 +1060,15 @@ function generateStudentQR() {
 
     if (!qrContainer) return;
 
-    // Sabon QR dole ne ya yi amfani da signed token.
     if (!verificationToken) {
         qrContainer.textContent =
-            "Unable to create secure verification QR. Please try again.";
+            "SECURE QR ERROR: Verification token was not created.";
+        return;
+    }
+
+    if (typeof QRCode === "undefined") {
+        qrContainer.textContent =
+            "QR ERROR: QRCode library was not loaded.";
         return;
     }
 
@@ -1075,43 +1078,38 @@ function generateStudentQR() {
 
         verificationURL.searchParams.set("token", verificationToken);
 
-        if (typeof QRCode === "undefined") {
-            qrContainer.textContent =
-                "QR Code library is unavailable. Please check your internet connection.";
-            return;
-        }
-
         qrContainer.innerHTML = "";
 
         new QRCode(qrContainer, {
             text: verificationURL.href,
             width: 180,
-            height: 180
+            height: 180,
+            correctLevel: QRCode.CorrectLevel.H
         });
 
-        // Tabbatar cewa an samar da QR image ko canvas.
         setTimeout(function () {
 
-            const generatedQR = qrContainer.querySelector("img, canvas");
+            const generatedQR =
+                qrContainer.querySelector("canvas, img");
 
             if (!generatedQR) {
                 qrContainer.textContent =
-                    "QR Code could not be displayed. Please try again.";
+                    "QR ERROR: QR image or canvas was not created.";
             }
 
-        }, 500);
+        }, 1000);
 
     } catch (error) {
 
         console.error("QR Generation Error:", error);
 
         qrContainer.textContent =
-            "Unable to generate QR Code. Please try again.";
+            "QR ERROR: " +
+            (error?.message || String(error));
 
     }
 }
 
- </script>
     <script
         src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
         onload="generateStudentQR()"

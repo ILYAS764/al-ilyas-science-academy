@@ -1008,9 +1008,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             <h3>STUDENT RECORD VERIFICATION</h3>
 
-            <div id="studentQRCode">
-                Generating QR Code...
-            </div>
+            <div id="studentQRCode"
+     style="min-height:180px;text-align:center;padding:15px;">
+    Waiting for QR Code...
+</div>
 
             <p class="verification-number">
                 Verification Number:

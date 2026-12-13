@@ -4,6 +4,7 @@
 // PROFESSIONAL STUDENT DASHBOARD
 // STUDENT PROFILE + PRINT + SIGNED QR
 // OLD QR COMPATIBILITY
+// + PUBLISHED ACADEMIC RESULTS
 // ======================================
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -41,6 +42,16 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     function formatNaira(amount) {
         return "₦" + Number(amount || 0).toLocaleString("en-NG");
+    }
+
+    // ======================================
+    // FORMAT DATE
+    // ======================================
+
+    function formatDate(value) {
+        if (!value) return "Not Available";
+
+        return new Date(value).toLocaleDateString("en-NG");
     }
 
     // ======================================
@@ -271,6 +282,38 @@ document.addEventListener("DOMContentLoaded", async function () {
         const attendanceRecords = attendanceData || [];
 
         // ======================================
+        // GET PUBLISHED ACADEMIC RESULTS
+        // ======================================
+
+        const {
+            data: resultsData,
+            error: resultsError
+        } = await supabaseClient
+            .from("student_results")
+            .select(`
+                id,
+                student_id,
+                subject_id,
+                ca1_score,
+                ca2_score,
+                exam_score,
+                total_score,
+                grade,
+                remark,
+                published_at,
+                subject:school_subjects(subject_name)
+            `)
+            .eq("student_id", student.id)
+            .eq("result_status", "Published")
+            .order("published_at", {
+                ascending: false
+            });
+
+        if (resultsError) throw resultsError;
+
+        const publishedResults = resultsData || [];
+
+        // ======================================
         // DASHBOARD CONTENT
         // ======================================
 
@@ -340,6 +383,8 @@ document.addEventListener("DOMContentLoaded", async function () {
                 VIEW / PRINT STUDENT PROFILE
             </button>
 
+            <!-- PERSONAL INFORMATION -->
+
             <section style="
                 background:white;
                 padding:20px;
@@ -389,6 +434,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             </section>
 
+            <!-- REGISTRATION INFORMATION -->
+
             <section style="
                 background:white;
                 padding:20px;
@@ -413,10 +460,149 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             </section>
 
+            <!-- MY ACADEMIC RESULTS -->
+
             <section style="
                 background:white;
                 padding:20px;
                 border-radius:10px;
+                margin-bottom:20px;
+                box-shadow:0 2px 10px rgba(0,0,0,0.05);
+            ">
+
+                <h3 style="color:#087b55;margin-bottom:15px;">
+                    My Academic Results
+                </h3>
+
+                ${
+                    publishedResults.length === 0
+                    ? `
+                        <p style="color:#667085;">
+                            No published academic results are available yet.
+                        </p>
+                    `
+                    : `
+                        <div style="
+                            overflow-x:auto;
+                            width:100%;
+                        ">
+
+                            <table style="
+                                width:100%;
+                                min-width:650px;
+                                border-collapse:collapse;
+                                font-size:14px;
+                            ">
+
+                                <thead>
+                                    <tr style="
+                                        background:#102b50;
+                                        color:white;
+                                    ">
+                                        <th style="padding:12px;text-align:left;">
+                                            Subject
+                                        </th>
+
+                                        <th style="padding:12px;">
+                                            CA 1
+                                        </th>
+
+                                        <th style="padding:12px;">
+                                            CA 2
+                                        </th>
+
+                                        <th style="padding:12px;">
+                                            Exam
+                                        </th>
+
+                                        <th style="padding:12px;">
+                                            Total
+                                        </th>
+
+                                        <th style="padding:12px;">
+                                            Grade
+                                        </th>
+
+                                        <th style="padding:12px;">
+                                            Remark
+                                        </th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    ${publishedResults.map(result => `
+                                        <tr style="
+                                            border-bottom:1px solid #e1e7ef;
+                                        ">
+
+                                            <td style="padding:12px;">
+                                                <strong>
+                                                    ${escapeHTML(
+                                                        result.subject?.subject_name || "Subject unavailable"
+                                                    )}
+                                                </strong>
+                                            </td>
+
+                                            <td style="padding:12px;text-align:center;">
+                                                ${escapeHTML(result.ca1_score)}
+                                            </td>
+
+                                            <td style="padding:12px;text-align:center;">
+                                                ${escapeHTML(result.ca2_score)}
+                                            </td>
+
+                                            <td style="padding:12px;text-align:center;">
+                                                ${escapeHTML(result.exam_score)}
+                                            </td>
+
+                                            <td style="padding:12px;text-align:center;">
+                                                <strong>
+                                                    ${escapeHTML(result.total_score)}
+                                                </strong>
+                                            </td>
+
+                                            <td style="
+                                                padding:12px;
+                                                text-align:center;
+                                                font-weight:bold;
+                                                color:#087b55;
+                                            ">
+                                                ${escapeHTML(result.grade)}
+                                            </td>
+
+                                            <td style="padding:12px;">
+                                                ${escapeHTML(result.remark || "-")}
+                                            </td>
+
+                                        </tr>
+                                    `).join("")}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                        <p style="
+                            color:#667085;
+                            font-size:12px;
+                            margin-top:12px;
+                        ">
+                            Only results officially published by the school are displayed here.
+                        </p>
+                    `
+                }
+
+            </section>
+
+            <!-- PAYMENT HISTORY -->
+
+            <section style="
+                background:white;
+                padding:20px;
+                border-radius:10px;
+                margin-bottom:20px;
                 box-shadow:0 2px 10px rgba(0,0,0,0.05);
             ">
 
@@ -458,7 +644,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                                 ${escapeHTML(payment.payment_status)}</p>
 
                             <p><strong>Verified At:</strong>
-                                ${escapeHTML(payment.verified_at)}</p>
+                                ${escapeHTML(formatDate(payment.verified_at))}</p>
 
                         </div>
 
@@ -535,7 +721,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                             <p>
                                 <strong>Date:</strong>
-                                ${escapeHTML(record.attendance_date)}
+                                ${escapeHTML(formatDate(record.attendance_date))}
                             </p>
 
                             <p>
@@ -1052,11 +1238,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         PRINT STUDENT PROFILE
     </button>
 
-    <!-- ======================================
-         SIGNED QR CODE GENERATOR
-         FIXED: JAVASCRIPT IS NOW INSIDE SCRIPT
-    ======================================= -->
-
     <script>
 
     function generateStudentQR() {
@@ -1088,12 +1269,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             qrContainer.innerHTML = "";
 
-           new QRCode(qrContainer, {
-    text: verificationURL.href,
-    width: 300,
-    height: 300,
-    correctLevel: QRCode.CorrectLevel.L
-});
+            new QRCode(qrContainer, {
+                text: verificationURL.href,
+                width: 300,
+                height: 300,
+                correctLevel: QRCode.CorrectLevel.L
+            });
 
             setTimeout(function () {
 

@@ -91,11 +91,18 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         // LOAD STUDENT RECORDS
-        const { data: students, error: studentsError } =
-            await supabaseClient
-                .from("students")
-                .select("*")
-                .in("id", studentIds);
+     const { data: students, error: studentsError } =
+    await supabaseClient
+        .from("students")
+        .select(`
+            id,
+            student_id,
+            full_name,
+            school_section,
+            class_name,
+            admission_status
+        `)
+        .in("id", studentIds);
 
         if (studentsError) throw studentsError;
 

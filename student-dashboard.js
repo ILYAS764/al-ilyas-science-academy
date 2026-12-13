@@ -281,37 +281,39 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         const attendanceRecords = attendanceData || [];
 
-        // ======================================
-        // GET PUBLISHED ACADEMIC RESULTS
-        // ======================================
+       // ======================================
+// GET PUBLISHED ACADEMIC RESULTS
+// ======================================
 
-        const {
-            data: resultsData,
-            error: resultsError
-        } = await supabaseClient
-            .from("student_results")
-            .select(`
-                id,
-                student_id,
-                subject_id,
-                ca1_score,
-                ca2_score,
-                exam_score,
-                total_score,
-                grade,
-                remark,
-                published_at,
-                subject:school_subjects(subject_name)
-            `)
-            .eq("student_id", student.id)
-            .eq("result_status", "Published")
-            .order("published_at", {
-                ascending: false
-            });
+const {
+    data: resultsData,
+    error: resultsError
+} = await supabaseClient
+    .from("student_results")
+    .select(`
+        id,
+        student_id,
+        subject_id,
+        ca1_score,
+        ca2_score,
+        exam_score,
+        total_score,
+        grade,
+        remark,
+        published_at,
+        subject:school_subjects!student_results_subject_id_fkey(
+            subject_name
+        )
+    `)
+    .eq("student_id", student.id)
+    .eq("result_status", "Published")
+    .order("published_at", {
+        ascending: false
+    });
 
-        if (resultsError) throw resultsError;
+if (resultsError) throw resultsError;
 
-        const publishedResults = resultsData || [];
+const publishedResults = resultsData || [];
 
         // ======================================
         // DASHBOARD CONTENT

@@ -1088,12 +1088,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             qrContainer.innerHTML = "";
 
-            new QRCode(qrContainer, {
-                text: verificationURL.href,
-                width: 180,
-                height: 180,
-                correctLevel: QRCode.CorrectLevel.H
-            });
+           new QRCode(qrContainer, {
+    text: verificationURL.href,
+    width: 300,
+    height: 300,
+    correctLevel: QRCode.CorrectLevel.L
+});
 
             setTimeout(function () {
 

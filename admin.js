@@ -5286,17 +5286,22 @@ async function loadAdminAttendance() {
         // INITIAL DISPLAY
         displayAttendance();
 
-    } catch (error) {
-        console.error("Admin attendance error:", error);
+  
+} catch (error) {
+    console.error("Admin attendance error:", error);
 
-        area.innerHTML = `
-            <div class="admin-panel">
-                <p style="color:#b42318;">
-                    Could not load attendance records:
-                    ${error.message}
-                </p>
-            </div>
-        `;
-    }
+    area.innerHTML = "";
+
+    const panel = document.createElement("div");
+    panel.className = "admin-panel";
+
+    const message = document.createElement("p");
+    message.style.color = "#b42318";
+    message.textContent =
+        "Could not load attendance records. Please try again.";
+
+    panel.appendChild(message);
+    area.appendChild(panel);
 }
-
+}
+  

@@ -817,10 +817,26 @@ async function loadStudentRecords() {
 
     try {
 
-        const { data, error } = await supabaseClient
-            .from("students")
-            .select("*")
-            .order("created_at", { ascending: false });
+       const { data, error } = await supabaseClient
+    .from("students")
+    .select(`
+        id,
+        student_id,
+        full_name,
+        school_section,
+        class_name,
+        parent_name,
+        parent_phone,
+        admission_status,
+        account_status,
+        auth_user_id,
+        date_of_birth,
+        gender,
+        parent_email,
+        home_address,
+        created_at
+    `)
+    .order("created_at", { ascending: false });
 
         if (error) throw error;
 

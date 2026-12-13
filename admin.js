@@ -4941,21 +4941,36 @@ async function loadResultManagement() {
         renderSummary();
         renderResults();
 
+ 
     } catch (error) {
         console.error("Load Result Management Error:", error);
 
-        area.innerHTML = `
-            <div class="admin-card">
-                <h2>Unable to Load Student Results</h2>
-                <p>${String(error.message || error)}</p>
-                <button
-                    type="button"
-                    class="admin-nav-button"
-                    onclick="loadResultManagement()">
-                    Try Again
-                </button>
-            </div>
-        `;
+        area.innerHTML = "";
+
+        const card = document.createElement("div");
+        card.className = "admin-card";
+
+        const heading = document.createElement("h2");
+        heading.textContent = "Unable to Load Student Results";
+
+        const message = document.createElement("p");
+        message.textContent =
+            "Could not load student results. Please try again.";
+
+        const retryButton = document.createElement("button");
+        retryButton.type = "button";
+        retryButton.className = "admin-nav-button";
+        retryButton.textContent = "Try Again";
+
+        retryButton.addEventListener("click", function () {
+            loadResultManagement();
+        });
+
+        card.appendChild(heading);
+        card.appendChild(message);
+        card.appendChild(retryButton);
+
+        area.appendChild(card);
     }
 }
 

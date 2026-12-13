@@ -437,14 +437,16 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
         }
 
+  
     } catch (error) {
         console.error("PARENT DASHBOARD ERROR:", error);
 
         showError(
             studentsBox,
-            "Unable to load dashboard: " + (error.message || "Please try again.")
+            "Unable to load dashboard. Please refresh the page or try again later."
         );
     }
+
 
     // LOGOUT
     logoutButton.addEventListener("click", async function () {

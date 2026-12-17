@@ -3000,45 +3000,76 @@ async function loadTeacherRecords() {
 async function loadParentManagement() {
     const area = document.getElementById("adminWorkArea");
 
-    area.innerHTML = `
-        <div class="admin-card">
-            <h2>Create Parent Account</h2>
+ area.innerHTML = `
+    <div class="admin-card">
+        <h2>Create Parent Account</h2>
 
-            <form id="createParentForm">
+        <form id="createParentForm">
 
-                <label>Parent Full Name</label>
-                <input type="text" id="parentFullName"
-                    placeholder="Enter parent full name" required>
+            <label>Parent Full Name</label>
+            <input type="text" id="parentFullName"
+                placeholder="Enter parent full name" required>
 
-                <label>Email Address</label>
-                <input type="email" id="parentEmail"
-                    placeholder="Enter parent email" required>
+            <label>Email Address</label>
+            <input type="email" id="parentEmail"
+                placeholder="Enter parent email" required>
 
-                <label>Phone Number</label>
-                <input type="tel" id="parentPhone"
-                    placeholder="Enter phone number">
+            <label>Phone Number</label>
+            <input type="tel" id="parentPhone"
+                placeholder="Enter phone number">
 
-                <h3>Select Student(s)</h3>
+            <h3>Select Student(s)</h3>
 
-                <div id="parentStudentList">
-                    Loading students...
-                </div>
-
-                <button type="submit" id="createParentButton">
-                    Create Parent Account
-                </button>
-
-                <p id="parentMessage"></p>
-            </form>
-        </div>
-
-        <div class="admin-card">
-            <h2>Registered Parents</h2>
-            <div id="registeredParentsList">
-                Loading parents...
+            <div id="parentStudentList">
+                Loading students...
             </div>
+
+            <button type="submit" id="createParentButton">
+                Create Parent Account
+            </button>
+
+            <p id="parentMessage"></p>
+        </form>
+    </div>
+
+    <div class="admin-card">
+        <h2>Add Student to Existing Parent</h2>
+
+        <p>
+            Link new students to an existing parent account
+            without sending another invitation.
+        </p>
+
+        <form id="linkExistingParentForm">
+
+            <label>Select Existing Parent</label>
+            <select id="existingParentSelect" required>
+                <option value="">Loading parents...</option>
+            </select>
+
+            <label>Select Student(s)</label>
+
+            <div id="existingParentStudentList">
+                Loading students...
+            </div>
+
+            <button type="submit" id="linkExistingParentButton">
+                Link Student(s) to Parent
+            </button>
+
+            <p id="linkExistingParentMessage"></p>
+
+        </form>
+    </div>
+
+    <div class="admin-card">
+        <h2>Registered Parents</h2>
+
+        <div id="registeredParentsList">
+            Loading parents...
         </div>
-    `;
+    </div>
+`;
 
     const studentList = document.getElementById("parentStudentList");
 
@@ -3049,18 +3080,43 @@ async function loadParentManagement() {
             .select("id, student_id, full_name, school_section, class_name")
             .order("full_name");
 
-    if (studentsError) {
-        studentList.innerHTML = "Unable to load students.";
-        console.error(studentsError);
-        return;
-    }
+   if (studentsError) {
+    studentList.innerHTML = "Unable to load students.";
+    console.error(studentsError);
 
-    if (!students || students.length === 0) {
-        studentList.innerHTML = "No students found.";
-        return;
-    }
+} else if (!students || students.length === 0) {
+    studentList.innerHTML = "No students found.";
 
+} else {
     studentList.innerHTML = students.map(student => `
+        <label style="
+            display:flex;
+            align-items:center;
+            gap:10px;
+            padding:12px;
+            margin-bottom:8px;
+            background:#f5f7fa;
+            border-radius:8px;
+        ">
+            <input
+                type="checkbox"
+                class="parentStudentCheckbox"
+                value="${escapeParentHTML(student.id)}"
+            >
+
+            <span>
+                <strong>${escapeParentHTML(student.full_name)}</strong><br>
+                <small>
+                    ${escapeParentHTML(student.student_id || "No Student ID")}
+                    |
+                    ${escapeParentHTML(student.school_section || "")}
+                    |
+                    ${escapeParentHTML(student.class_name || "")}
+                </small>
+            </span>
+        </label>
+    `).join("");
+}
         <label style="
             display:flex;
             align-items:center;
@@ -3181,8 +3237,13 @@ async function loadParentManagement() {
             }
         });
 
-    // LOAD REGISTERED PARENTS
-    await loadRegisteredParents();
+  // LOAD REGISTERED PARENTS
+await loadRegisteredParents();
+
+// LOAD EXISTING PARENT LINKING TOOLS
+await loadExistingParentLinkTools();
+
+setupExistingParentLinkForm();
 }
 
 
@@ -3270,6 +3331,94 @@ async function loadRegisteredParents() {
             </div>
         `;
     }).join("");
+}
+
+// =====================================
+// LOAD EXISTING PARENTS FOR STUDENT LINKING
+// =====================================
+
+async function loadExistingParentLinkTools() {
+
+    const parentSelect =
+        document.getElementById("existingParentSelect");
+
+    const studentContainer =
+        document.getElementById("existingParentStudentList");
+
+    if (!parentSelect || !studentContainer) return;
+
+    // LOAD EXISTING PARENTS
+    const { data: parents, error: parentsError } =
+        await supabaseClient
+            .from("parent_profiles")
+            .select("id, full_name, email, account_status")
+            .eq("account_status", "Active")
+            .order("full_name");
+
+    if (parentsError) {
+        console.error("Existing Parents Error:", parentsError);
+        parentSelect.innerHTML =
+            '<option value="">Unable to load parents</option>';
+    } else if (!parents || parents.length === 0) {
+        parentSelect.innerHTML =
+            '<option value="">No active parent accounts found</option>';
+    } else {
+        parentSelect.innerHTML =
+            '<option value="">Select an existing parent</option>' +
+            parents.map(parent => `
+                <option value="${escapeParentHTML(parent.id)}">
+                    ${escapeParentHTML(parent.full_name)}
+                    (${escapeParentHTML(parent.email)})
+                </option>
+            `).join("");
+    }
+
+    // LOAD STUDENTS
+    const { data: students, error: studentsError } =
+        await supabaseClient
+            .from("students")
+            .select("id, student_id, full_name, school_section, class_name")
+            .order("full_name");
+
+    if (studentsError) {
+        console.error("Link Students Error:", studentsError);
+        studentContainer.textContent = "Unable to load students.";
+        return;
+    }
+
+    if (!students || students.length === 0) {
+        studentContainer.textContent = "No students available yet.";
+        return;
+    }
+
+    studentContainer.innerHTML = students.map(student => `
+        <label style="
+            display:flex;
+            align-items:center;
+            gap:10px;
+            padding:10px;
+            margin-bottom:8px;
+            background:#f5f7fa;
+            border-radius:8px;
+        ">
+            <input
+                type="checkbox"
+                class="existingParentStudentCheckbox"
+                value="${escapeParentHTML(student.id)}"
+            >
+
+            <span>
+                <strong>${escapeParentHTML(student.full_name)}</strong><br>
+                <small>
+                    ${escapeParentHTML(student.student_id || "No Student ID")}
+                    |
+                    ${escapeParentHTML(student.school_section || "")}
+                    |
+                    ${escapeParentHTML(student.class_name || "")}
+                </small>
+            </span>
+        </label>
+    `).join("");
 }
 
 

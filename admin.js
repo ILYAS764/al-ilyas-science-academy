@@ -3117,34 +3117,7 @@ async function loadParentManagement() {
         </label>
     `).join("");
 }
-        <label style="
-            display:flex;
-            align-items:center;
-            gap:10px;
-            padding:12px;
-            margin-bottom:8px;
-            background:#f5f7fa;
-            border-radius:8px;
-        ">
-            <input
-                type="checkbox"
-                class="parentStudentCheckbox"
-                value="${escapeParentHTML(student.id)}"
-            >
-
-            <span>
-                <strong>${escapeParentHTML(student.full_name)}</strong><br>
-                <small>
-                    ${escapeParentHTML(student.student_id || "No Student ID")}
-                    |
-                    ${escapeParentHTML(student.school_section || "")}
-                    |
-                    ${escapeParentHTML(student.class_name || "")}
-                </small>
-            </span>
-        </label>
-    `).join("");
-
+        
     // CREATE PARENT ACCOUNT
     document.getElementById("createParentForm")
         .addEventListener("submit", async function(event) {

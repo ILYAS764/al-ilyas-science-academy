@@ -81,20 +81,19 @@ document.addEventListener("DOMContentLoaded", function () {
     form.addEventListener("submit", async function (event) {
         event.preventDefault();
 
-        if (!window.supabaseClient) {
-            status.style.color = "red";
-            status.textContent =
-                "Connection error. Please try again later.";
-            return;
-        }
-
+      if (typeof supabaseClient === "undefined") {
+    status.style.color = "red";
+    status.textContent =
+        "Connection error. Please try again later.";
+    return;
+}
         button.disabled = true;
         button.textContent = "Sending...";
         status.textContent = "";
 
         try {
             const { data, error } =
-                await window.supabaseClient.functions.invoke(
+               await supabaseClient.functions.invoke(
                     "send-contact-message",
                     {
                         body: {

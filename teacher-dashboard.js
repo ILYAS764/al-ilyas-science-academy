@@ -637,7 +637,7 @@ function renderResultAssignmentPicker() {
                     count: "exact",
                     head: true
                 })
-                .eq("admission_status", "Approved")
+                .eq("admission_status", "Active")
                 .eq("school_section", item.school_section)
                 .eq("class_name", item.class_name);
 
@@ -1727,7 +1727,7 @@ attendanceContainer.addEventListener("click", async function(event) {
         if (!students || students.length === 0) {
             studentList.innerHTML = `
                 <p class="section-placeholder">
-                    No approved students were found in this class.
+                   No active students were found in this class.
                 </p>
             `;
             return;

@@ -897,7 +897,7 @@ function renderResultAssignmentPicker() {
 
                 studentList.innerHTML = `
                     <p class="section-placeholder">
-                        No approved students were found in this class.
+                        No active students were found in this class.
                     </p>
                 `;
 

@@ -7,3 +7,5 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_ANON_KEY
 );
 
+// Make Supabase client accessible to all pages
+window.supabaseClient = supabaseClient;

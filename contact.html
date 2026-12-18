@@ -72,28 +72,30 @@
 <script src="supabase.js"></script>
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
+const form = document.getElementById("contactForm");
+const button = document.getElementById("sendContactButton");
+const status = document.getElementById("contactStatus");
 
-    const form = document.getElementById("contactForm");
-    const button = document.getElementById("sendContactButton");
-    const status = document.getElementById("contactStatus");
+if (form && button && status) {
 
     form.addEventListener("submit", async function (event) {
+
         event.preventDefault();
 
-     if (!window.supabaseClient) {
-    status.style.color = "red";
-    status.textContent =
-        "Connection error. Please try again later.";
-    return;
-}
+        status.style.color = "blue";
+        status.textContent = "Sending your message...";
+
         button.disabled = true;
         button.textContent = "Sending...";
-        status.textContent = "";
 
         try {
+
+            if (!window.supabaseClient) {
+                throw new Error("Supabase connection is unavailable.");
+            }
+
             const { data, error } =
-               await window.supabaseClient.functions.invoke(
+                await window.supabaseClient.functions.invoke(
                     "send-contact-message",
                     {
                         body: {
@@ -105,40 +107,37 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 );
 
-            if (error) throw error;
+            if (error) {
+                throw error;
+            }
 
             if (!data || !data.success) {
-                throw new Error(
-                    data?.error || "Message could not be sent."
-                );
+                throw new Error(data?.error || "Message sending failed.");
             }
 
             status.style.color = "green";
-            status.textContent =
-                "Your message has been sent successfully. Thank you!";
+            status.textContent = "Your message has been sent successfully.";
 
             form.reset();
 
         } catch (error) {
-    console.error("Contact Form Error:", error);
 
-    let errorDetails = error.message || "Unknown error";
+            console.error("Contact Error:", error);
 
-    if (error.context) {
-        try {
-            const response = error.context.clone();
-            const responseBody = await response.json();
+            status.style.color = "red";
+            status.textContent = "Error: " + (error.message || "Unknown error");
 
-            errorDetails += " | Details: " +
-                JSON.stringify(responseBody);
-        } catch (e) {
-            errorDetails += " | HTTP Status: " +
-                (error.context.status || "Unknown");
+        } finally {
+
+            button.disabled = false;
+            button.textContent = "Send Message";
+
         }
-    }
+    });
 
-    status.style.color = "red";
-    status.textContent = "Error: " + errorDetails;
+} else {
+    console.error("Contact form elements were not found.");
+}
 </script>
 
 </body>

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -28,28 +29,37 @@
 <section>
     <h2>Our Contact Information</h2>
     <p><strong>School Name:</strong> AL-ILYAS SCIENCE ACADEMY</p>
-    <p><strong>Phone:</strong>08136438501</p>
-    <p><strong>Email:</strong>alilyasscienceacademy@gmail.com</p>
-    <p><strong>Address:</strong>Tudun Wadan Toro Miya Barkate</p>
+    <p><strong>Phone:</strong> 08136438501</p>
+    <p><strong>Email:</strong> alilyasscienceacademy@gmail.com</p>
+    <p><strong>Address:</strong> Tudun Wadan Toro Miya Barkate</p>
 </section>
 
 <section>
     <h2>Send Us a Message</h2>
 
-    <form>
+    <form id="contactForm">
         <p>Your Name</p>
-        <input type="text" placeholder="Enter Your Name" required>
+        <input type="text" id="contactName"
+            placeholder="Enter Your Name" maxlength="100" required>
 
         <p>Your Email</p>
-        <input type="email" placeholder="Enter Your Email" required>
+        <input type="email" id="contactEmail"
+            placeholder="Enter Your Email" maxlength="254" required>
 
         <p>Subject</p>
-        <input type="text" placeholder="Message Subject" required>
+        <input type="text" id="contactSubject"
+            placeholder="Message Subject" maxlength="150" required>
 
         <p>Your Message</p>
-        <textarea placeholder="Write Your Message" required></textarea>
+        <textarea id="contactMessage"
+            placeholder="Write Your Message"
+            maxlength="5000" required></textarea>
 
-        <button type="submit">Send Message</button>
+        <button type="submit" id="sendContactButton">
+            Send Message
+        </button>
+
+        <p id="contactStatus" role="status" aria-live="polite"></p>
     </form>
 </section>
 
@@ -58,6 +68,72 @@
     <p>All Rights Reserved.</p>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("contactForm");
+    const button = document.getElementById("sendContactButton");
+    const status = document.getElementById("contactStatus");
+
+    form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        if (!window.supabaseClient) {
+            status.style.color = "red";
+            status.textContent =
+                "Connection error. Please try again later.";
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Sending...";
+        status.textContent = "";
+
+        try {
+            const { data, error } =
+                await window.supabaseClient.functions.invoke(
+                    "send-contact-message",
+                    {
+                        body: {
+                            name: document.getElementById("contactName").value.trim(),
+                            email: document.getElementById("contactEmail").value.trim(),
+                            subject: document.getElementById("contactSubject").value.trim(),
+                            message: document.getElementById("contactMessage").value.trim()
+                        }
+                    }
+                );
+
+            if (error) throw error;
+
+            if (!data || !data.success) {
+                throw new Error(
+                    data?.error || "Message could not be sent."
+                );
+            }
+
+            status.style.color = "green";
+            status.textContent =
+                "Your message has been sent successfully. Thank you!";
+
+            form.reset();
+
+        } catch (error) {
+            console.error("Contact Form Error:", error);
+
+            status.style.color = "red";
+            status.textContent =
+                "Unable to send your message. Please try again later.";
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Send Message";
+        }
+    });
+});
+</script>
+
 </body>
 </html>
-

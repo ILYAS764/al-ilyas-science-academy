@@ -5443,3 +5443,89 @@ async function loadAdminAttendance() {
 }
 }
   
+
+function setupExistingParentLinkForm() {
+
+    const form = document.getElementById("linkExistingParentForm");
+
+    if (!form) return;
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const parentId =
+            document.getElementById("existingParentSelect").value;
+
+        const message =
+            document.getElementById("linkExistingParentMessage");
+
+        const button =
+            document.getElementById("linkExistingParentButton");
+
+        const selectedStudents = [
+            ...document.querySelectorAll(
+                ".existingParentStudentCheckbox:checked"
+            )
+        ].map(input => input.value);
+
+        if (!parentId) {
+            message.textContent = "Please select an existing parent.";
+            message.style.color = "red";
+            return;
+        }
+
+        if (!selectedStudents.length) {
+            message.textContent = "Please select at least one student.";
+            message.style.color = "red";
+            return;
+        }
+
+        if (!confirm("Link selected students to this parent account?")) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Linking Students...";
+
+        try {
+            const { data, error } =
+                await supabaseClient.functions.invoke("parent-account", {
+                    body: {
+                        action: "link_existing",
+                        parent_id: parentId,
+                        student_ids: selectedStudents
+                    }
+                });
+
+            if (error) throw error;
+
+            if (!data || !data.success) {
+                throw new Error(data?.error || "Student linking failed.");
+            }
+
+            message.style.color = "green";
+            message.textContent = "Students linked successfully.";
+
+            alert(
+                "Students linked successfully!\nNew links: " +
+                (data.students_linked || 0) +
+                "\nAlready linked: " +
+                (data.already_linked || 0)
+            );
+
+            form.reset();
+
+            await loadRegisteredParents();
+            await loadExistingParentLinkTools();
+
+        } catch (error) {
+            console.error("Parent linking error:", error);
+            message.style.color = "red";
+            message.textContent = error.message;
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Link Student(s) to Parent";
+        }
+    });
+}

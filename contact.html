@@ -81,7 +81,7 @@ document.addEventListener("DOMContentLoaded", function () {
     form.addEventListener("submit", async function (event) {
         event.preventDefault();
 
-      if (typeof supabaseClient === "undefined") {
+     if (!window.supabaseClient) {
     status.style.color = "red";
     status.textContent =
         "Connection error. Please try again later.";
@@ -93,7 +93,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         try {
             const { data, error } =
-               await supabaseClient.functions.invoke(
+               await window.supabaseClient.functions.invoke(
                     "send-contact-message",
                     {
                         body: {

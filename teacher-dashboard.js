@@ -884,7 +884,7 @@ function renderResultAssignmentPicker() {
                     school_section,
                     class_name
                 `)
-                .eq("admission_status", "Approved")
+                .eq("admission_status", "Active")
                 .eq("school_section", subject.school_section)
                 .eq("class_name", subject.class_name)
                 .order("full_name", {
@@ -1717,7 +1717,7 @@ attendanceContainer.addEventListener("click", async function(event) {
         const { data: students, error } = await supabaseClient
             .from("students")
             .select("id, student_id, full_name")
-            .eq("admission_status", "Approved")
+            .eq("admission_status", "Active")
             .eq("school_section", section)
             .eq("class_name", className)
             .order("full_name", { ascending: true });

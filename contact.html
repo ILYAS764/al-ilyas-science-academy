@@ -120,18 +120,25 @@ document.addEventListener("DOMContentLoaded", function () {
             form.reset();
 
         } catch (error) {
-            console.error("Contact Form Error:", error);
+    console.error("Contact Form Error:", error);
 
-            status.style.color = "red";
-            status.textContent =
-                "Unable to send your message. Please try again later.";
+    let errorDetails = error.message || "Unknown error";
 
-        } finally {
-            button.disabled = false;
-            button.textContent = "Send Message";
+    if (error.context) {
+        try {
+            const response = error.context.clone();
+            const responseBody = await response.json();
+
+            errorDetails += " | Details: " +
+                JSON.stringify(responseBody);
+        } catch (e) {
+            errorDetails += " | HTTP Status: " +
+                (error.context.status || "Unknown");
         }
-    });
-});
+    }
+
+    status.style.color = "red";
+    status.textContent = "Error: " + errorDetails;
 </script>
 
 </body>

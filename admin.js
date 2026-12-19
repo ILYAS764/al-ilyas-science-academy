@@ -811,14 +811,30 @@ async function updateApplicationStatus(applicationId, newStatus) {
                         }
                     }
                 );
+           
+if (emailError) {
+    console.error("Registration email error:", emailError);
 
-            if (emailError) {
-                console.error("Registration email error:", emailError);
+    let errorDetails = emailError.message || "Unknown error.";
 
-                alert(
-                    "Application approved, but email could not be sent.\n\n" +
-                    (emailError.message || "Please try again later.")
-                );
+    try {
+        if (emailError.context) {
+            const response = await emailError.context.clone().json();
+
+            errorDetails =
+                response.error ||
+                response.message ||
+                JSON.stringify(response);
+        }
+    } catch (e) {
+        console.error("Could not read email error details:", e);
+    }
+
+    alert(
+        "Application approved, but email could not be sent.\n\n" +
+        errorDetails
+    );
+
 
             } else if (data?.success) {
 

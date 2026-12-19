@@ -4956,159 +4956,145 @@ async function loadResultManagement() {
         }
 
         // HANDLE ADMIN ACTIONS
-        async function handleResultAction(result, action, button) {
-            let updateData = {};
-            let expectedStatus = result.result_status;
+        
+async function handleResultAction(result, action, button) {
+    let updateData = {};
+    let expectedStatus = result.result_status;
 
-            if (action === "approve") {
-                if (expectedStatus !== "Submitted") return;
+    if (action === "approve") {
+        if (expectedStatus !== "Submitted") return;
 
-                if (!confirm(
-                    "Are you sure you want to approve this result?"
-                )) return;
+        if (!confirm(
+            "Are you sure you want to approve this result?"
+        )) return;
 
-                updateData = {
-                    result_status: "Approved",
-                    approved_by: currentAdmin.id,
-                    approved_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString()
-                };
-            }
+        updateData = {
+            result_status: "Approved",
+            approved_by: currentAdmin.id,
+            approved_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+        };
+    }
 
-            else if (action === "reject") {
-                if (expectedStatus !== "Submitted") return;
+    else if (action === "reject") {
+        if (expectedStatus !== "Submitted") return;
 
-                const note = prompt(
-                    "Enter the reason for rejecting this result:"
-                );
+        const note = prompt(
+            "Enter the reason for rejecting this result:"
+        );
 
-                if (note === null) return;
+        if (note === null) return;
 
-                if (!note.trim()) {
-                    alert("Admin Note is required when rejecting a result.");
-                    return;
-                }
-
-                if (!confirm(
-                    "Are you sure you want to reject this result?"
-                )) return;
-
-                updateData = {
-                    result_status: "Rejected",
-                    admin_note: note.trim(),
-                    updated_at: new Date().toISOString()
-                };
-            }
-
-            else if (action === "publish") {
-                if (expectedStatus !== "Approved") return;
-
-                if (!confirm(
-                    "Are you sure you want to publish this result? Parents and students will be able to view it."
-                )) return;
-
-                updateData = {
-                    result_status: "Published",
-                    published_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString()
-                };
-            }
-
-            else {
-                return;
-            }
-
-            button.disabled = true;
-            button.textContent = "Processing...";
-
-            try {
-                const { data, error } = await supabaseClient
-                    .from("student_results")
-                    .update(updateData)
-                    .eq("id", result.id)
-                    .eq("result_status", expectedStatus)
-                    .select("id");
-
-                if (error) throw error;
-
-                if (!data || data.length === 0) {
-                    throw new Error(
-                        "This result may have already been updated. Refresh and try again."
-                    );
-                }
-
-                alert(
-                    action === "approve"
-                        ? "Result approved successfully."
-                        : action === "reject"
-                            ? "Result rejected successfully."
-                            : "Result published successfully."
-                );
-
-                await loadResultManagement();
-
-            } catch (error) {
-                console.error("Result Management Error:", error);
-
-                alert(
-                    "Could not update result: " + error.message
-                );
-
-                button.disabled = false;
-                button.textContent =
-                    action.charAt(0).toUpperCase() + action.slice(1);
-            }
+        if (!note.trim()) {
+            alert("Admin Note is required when rejecting a result.");
+            return;
         }
 
-        // CONNECT FILTERS
-        [
-            sessionFilter,
-            termFilter,
-            sectionFilter,
-            classFilter,
-            subjectFilter,
-            statusFilter
-        ].forEach(filter => {
-            filter.addEventListener("change", renderResults);
-        });
+        if (!confirm(
+            "Are you sure you want to reject this result?"
+        )) return;
 
-        // REFRESH BUTTON
-        document.getElementById("refreshResultsButton")
-            .addEventListener("click", loadResultManagement);
+        updateData = {
+            result_status: "Rejected",
+            admin_note: note.trim(),
+            updated_at: new Date().toISOString()
+        };
+    }
 
-        renderSummary();
-        renderResults();
+    else if (action === "publish") {
+        if (expectedStatus !== "Approved") return;
 
- 
+        if (!confirm(
+            "Are you sure you want to publish this result? Parents and students will be able to view it."
+        )) return;
+
+        const assessment = Array.isArray(result.exam_assessments)
+            ? result.exam_assessments[0]
+            : result.exam_assessments;
+
+        if (
+            !assessment ||
+            !assessment.academic_session ||
+            !assessment.term ||
+            !assessment.school_section ||
+            !assessment.class_name
+        ) {
+            alert("Assessment information is incomplete. Result cannot be published.");
+            return;
+        }
+
+        const now = new Date().toISOString();
+
+        // CREATE OR UPDATE CLASS PUBLICATION RECORD
+        const { error: publicationError } = await supabaseClient
+            .from("result_publications")
+            .upsert({
+                academic_session: assessment.academic_session,
+                term: assessment.term,
+                school_section: assessment.school_section,
+                class_name: assessment.class_name,
+                publication_status: "Published",
+                published_by: currentAdmin.id,
+                published_at: now,
+                updated_at: now
+            }, {
+                onConflict: "academic_session,term,school_section,class_name"
+            });
+
+        if (publicationError) {
+            console.error("Publication Error:", publicationError);
+            alert("Could not create publication record: " + publicationError.message);
+            return;
+        }
+
+        updateData = {
+            result_status: "Published",
+            published_at: now,
+            updated_at: now
+        };
+    }
+
+    else {
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Processing...";
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("student_results")
+            .update(updateData)
+            .eq("id", result.id)
+            .eq("result_status", expectedStatus)
+            .select("id");
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            throw new Error(
+                "This result may have already been updated. Refresh and try again."
+            );
+        }
+
+        alert(
+            action === "approve"
+                ? "Result approved successfully."
+                : action === "reject"
+                    ? "Result rejected successfully."
+                    : "Result published successfully. Students and parents can now view published results."
+        );
+
+        await loadResultManagement();
+
     } catch (error) {
-        console.error("Load Result Management Error:", error);
+        console.error("Result Management Error:", error);
 
-        area.innerHTML = "";
+        alert("Could not update result: " + error.message);
 
-        const card = document.createElement("div");
-        card.className = "admin-card";
-
-        const heading = document.createElement("h2");
-        heading.textContent = "Unable to Load Student Results";
-
-        const message = document.createElement("p");
-        message.textContent =
-            "Could not load student results. Please try again.";
-
-        const retryButton = document.createElement("button");
-        retryButton.type = "button";
-        retryButton.className = "admin-nav-button";
-        retryButton.textContent = "Try Again";
-
-        retryButton.addEventListener("click", function () {
-            loadResultManagement();
-        });
-
-        card.appendChild(heading);
-        card.appendChild(message);
-        card.appendChild(retryButton);
-
-        area.appendChild(card);
+        button.disabled = false;
+        button.textContent =
+            action.charAt(0).toUpperCase() + action.slice(1);
     }
 }
 

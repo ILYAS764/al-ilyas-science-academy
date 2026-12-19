@@ -114,7 +114,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 );
             }
 
-
+console.log("LOGIN USER ID:", data.user.id);
             // VERIFY STUDENT RECORD
 
             const { data: student, error: studentError } =

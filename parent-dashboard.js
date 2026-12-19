@@ -265,13 +265,29 @@ document.addEventListener("DOMContentLoaded", async function () {
                 .filter(Boolean)
         )];
 
-        // LOAD PUBLISHED RESULTS
-        const { data: results, error: resultsError } =
-            await supabaseClient
-                .from("student_results")
-                .select("id, student_id, subject_id, ca1_score, ca2_score, exam_score, total_score, grade, remark, published_at")
-                .in("student_id", studentIds)
-                .eq("result_status", "Published");
+       // LOAD PUBLISHED RESULTS WITH SUBJECT NAMES
+const { data: results, error: resultsError } =
+    await supabaseClient
+        .from("student_results")
+        .select(`
+            id,
+            student_id,
+            subject_id,
+            ca1_score,
+            ca2_score,
+            exam_score,
+            total_score,
+            grade,
+            remark,
+            published_at,
+            subject:school_subjects!student_results_subject_id_fkey (
+                subject_name
+            )
+        `)
+        .in("student_id", studentIds)
+        .eq("result_status", "Published");
+
+if (resultsError) throw resultsError;
 
         if (resultsError) throw resultsError;
 
@@ -284,7 +300,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         <thead>
                             <tr>
                                 <th>Student</th>
-                                <th>Subject Reference</th>
+                               <th>Subject</th>
                                 <th>CA 1</th>
                                 <th>CA 2</th>
                                 <th>Exam</th>
@@ -301,7 +317,12 @@ document.addEventListener("DOMContentLoaded", async function () {
                                 return `
                                     <tr>
                                         <td>${escapeHTML(student?.full_name || "Student")}</td>
-                                        <td>${escapeHTML(result.subject_id)}</td>
+                                       <td>${escapeHTML(
+    Array.isArray(result.subject)
+        ? result.subject[0]?.subject_name
+        : result.subject?.subject_name
+        || "Subject unavailable"
+)}</td>
                                         <td>${escapeHTML(result.ca1_score)}</td>
                                         <td>${escapeHTML(result.ca2_score)}</td>
                                         <td>${escapeHTML(result.exam_score)}</td>

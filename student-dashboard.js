@@ -541,7 +541,11 @@ const publishedResults = resultsData || [];
                                             <td style="padding:12px;">
                                                 <strong>
                                                     ${escapeHTML(
-                                                        result.subject?.subject_name || "Subject unavailable"
+                                                      (
+    Array.isArray(result.subject)
+        ? result.subject[0]?.subject_name
+        : result.subject?.subject_name
+) || "Subject unavailable"
                                                     )}
                                                 </strong>
                                             </td>

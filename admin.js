@@ -5099,6 +5099,40 @@ async function handleResultAction(result, action, button) {
 }
 
 
+        // CONNECT RESULT FILTERS
+        [
+            sessionFilter,
+            termFilter,
+            sectionFilter,
+            classFilter,
+            subjectFilter,
+            statusFilter
+        ].forEach(filter => {
+            filter.addEventListener("change", renderResults);
+        });
+
+        // REFRESH RESULTS
+        document.getElementById("refreshResultsButton")
+            .addEventListener("click", loadResultManagement);
+
+        // INITIAL DISPLAY
+        renderSummary();
+        renderResults();
+
+    } catch (error) {
+        console.error("Result Management Error:", error);
+
+        area.innerHTML = "";
+
+        const message = document.createElement("p");
+        message.style.color = "#b42318";
+        message.textContent =
+            "Could not load student results: " + error.message;
+
+        area.appendChild(message);
+    }
+}
+
 // ==========================================
 // ADMIN ATTENDANCE MANAGEMENT
 // ==========================================

@@ -773,6 +773,7 @@ async function loadApplications() {
 }
 
 
+
 // =====================================
 // APPROVE OR REJECT APPLICATION
 // =====================================
@@ -793,9 +794,53 @@ async function updateApplicationStatus(applicationId, newStatus) {
 
         if (error) throw error;
 
-        alert("Application status updated successfully.");
+        // SEND REGISTRATION EMAIL AFTER APPROVAL
+        if (newStatus === "Approved") {
 
-        loadApplications();
+            alert(
+                "Application approved successfully. " +
+                "Now sending registration link to parent's email..."
+            );
+
+            const { data, error: emailError } =
+                await supabaseClient.functions.invoke(
+                    "send-admission-registration-link",
+                    {
+                        body: {
+                            application_id: applicationId
+                        }
+                    }
+                );
+
+            if (emailError) {
+                console.error("Registration email error:", emailError);
+
+                alert(
+                    "Application approved, but email could not be sent.\n\n" +
+                    (emailError.message || "Please try again later.")
+                );
+
+            } else if (data?.success) {
+
+                alert(
+                    "Application approved successfully!\n\n" +
+                    "Registration link has been sent to the parent's email."
+                );
+
+            } else {
+
+                alert(
+                    "Application approved, but registration email was not sent.\n\n" +
+                    (data?.error || "Unknown email error.")
+                );
+            }
+
+        } else {
+
+            alert("Application status updated successfully.");
+        }
+
+        await loadApplications();
 
     } catch (error) {
         alert(
@@ -803,6 +848,7 @@ async function updateApplicationStatus(applicationId, newStatus) {
         );
     }
 }
+
 
 // =====================================
 // STUDENT RECORDS

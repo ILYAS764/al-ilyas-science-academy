@@ -125,14 +125,23 @@ console.log("LOGIN USER ID:", data.user.id);
                     .maybeSingle();
 
 
-            if (studentError || !student) {
+           if (studentError) {
 
-                await supabaseClient.auth.signOut();
+    await supabaseClient.auth.signOut();
 
-                throw new Error(
-                    "Student record not found. Please contact the school."
-                );
-            }
+    throw new Error(
+        "Student database error: " + studentError.message
+    );
+}
+
+if (!student) {
+
+    await supabaseClient.auth.signOut();
+
+    throw new Error(
+        "Student record not found for this login account."
+    );
+}
 
 
             if (student.admission_status !== "Active") {
